@@ -1,5 +1,6 @@
 const express = require('express');
 const auth = require('../../middleware/auth');
+const { getEmergencyReplay } = require('./fall-detection/replay');
 const {
   triggerEmergency,
   acceptEmergency,
@@ -13,5 +14,6 @@ router.post('/trigger', auth, triggerEmergency);
 router.post('/accept', auth, acceptEmergency);
 router.get('/active', auth, getActiveEmergencies);
 router.get('/caregiver', auth, getCaregiverEmergencies);
+router.get('/replay/:scenario', auth, getEmergencyReplay);
 
 module.exports = router;

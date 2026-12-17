@@ -37,7 +37,8 @@ const resolveSeniorId = (user, requestedSeniorId) => {
 
 const triggerEmergency = async (req, res) => {
   try {
-    const seniorId = resolveSeniorId(req.user, req.body.seniorId);
+    const { source = 'manual', location, message, seniorId: requestedSeniorId, metadata } = req.body || {};
+    const seniorId = resolveSeniorId(req.user, requestedSeniorId);
     if (!seniorId) {
       return res.status(403).json({
         success: false,
@@ -45,12 +46,17 @@ const triggerEmergency = async (req, res) => {
       });
     }
 
+    if (source !== 'manual') {
+      return res.status(400).json({ success: false, msg: 'Invalid emergency alert source' });
+    }
+
     const result = await emergencyRoutingService.createEmergencyNotification({
       type: 'EMERGENCY',
       seniorId,
-      location: req.body.location || getUserLocation(req.user),
-      message: req.body.message || 'Emergency assistance needed',
-      metadata: req.body.metadata || {}
+      source,
+      location: location || getUserLocation(req.user),
+      message: message || 'Emergency assistance needed',
+      metadata: metadata || {}
     });
 
     if (!result.ok) {
@@ -59,12 +65,13 @@ const triggerEmergency = async (req, res) => {
 
     return res.json({
       success: true,
-      msg: 'Emergency alert routed successfully',
+      msg: 'Emergency recorded',
       routing: {
         radiusMeters: result.radiusMeters,
         volunteerCount: result.volunteerCount,
         caregiverCount: result.caregiverCount,
-        recipientCount: result.recipientCount
+        recipientCount: result.recipientCount,
+        notificationCount: result.notifications.length
       }
     });
   } catch (err) {

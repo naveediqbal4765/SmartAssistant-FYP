@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import CallReminderPanel from '../../components/CallReminderPanel';
 import EmojiIcon from '../../components/ui/EmojiIcon';
 import { getChatSocket } from '../../features/communication/chat/services/socket';
+import FallReplayCard from '../../features/emergency/FallReplayCard';
 import { fetchAppointments } from '../../features/health/appointments/appointmentApi';
 import useVitalsSource from '../../features/health/iot/hooks/useVitalsSource';
 import { fetchMedications } from '../../features/health/medications/medicationApi';
@@ -335,6 +336,7 @@ function SeniorReadinessPanel() {
       description="Keep your location current and monitor nearby volunteer coverage for emergency routing."
     >
       <div className="space-y-5">
+        <FallReplayCard />
         <TelemetryReadinessCard
           title="Live Health Telemetry"
           description="Your latest vitals and emergency readiness status."

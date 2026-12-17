@@ -9,6 +9,7 @@ import styles from './SosButton.module.css';
 
 const COUNTDOWN_SECONDS = 5;
 const TICK_MS = 250;
+const LOCATION_TIMEOUT_MS = 8000;
 
 const getBrowserPosition = () =>
   new Promise((resolve) => {
@@ -17,15 +18,19 @@ const getBrowserPosition = () =>
       return;
     }
 
+    const timeout = window.setTimeout(() => resolve(null), LOCATION_TIMEOUT_MS);
+    const finish = (location) => {
+      window.clearTimeout(timeout);
+      resolve(location);
+    };
+
     navigator.geolocation.getCurrentPosition(
-      (position) => resolve({
+      (position) => finish({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude
       }),
-      // If the browser cannot give a position, the server falls back to the
-      // location saved on the senior's profile, so the alert is still sent.
-      () => resolve(null),
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+      () => finish(null),
+      { enableHighAccuracy: true, timeout: LOCATION_TIMEOUT_MS, maximumAge: 30000 }
     );
   });
 
@@ -66,7 +71,11 @@ export default function SosButton({ enabled = false }) {
     setErrorMessage('');
 
     try {
+      const sessionToken = localStorage.getItem('token');
       const location = await getBrowserPosition();
+      if (!sessionToken || sessionToken !== localStorage.getItem('token')) {
+        throw new Error('Your session changed before the alert could be sent.');
+      }
       const result = await triggerEmergency({ location });
       setRouting(result.routing || null);
       updatePhase('sent');
@@ -76,7 +85,7 @@ export default function SosButton({ enabled = false }) {
     }
   }, [updatePhase]);
 
-  const startCountdown = () => {
+  const startCountdown = useCallback(() => {
     if (phaseRef.current !== 'idle') return;
 
     deadlineRef.current = Date.now() + COUNTDOWN_SECONDS * 1000;
@@ -84,7 +93,7 @@ export default function SosButton({ enabled = false }) {
     setRouting(null);
     setErrorMessage('');
     updatePhase('countdown');
-  };
+  }, [updatePhase]);
 
   const close = useCallback(() => {
     updatePhase('idle');
@@ -128,6 +137,9 @@ export default function SosButton({ enabled = false }) {
   if (!enabled) return null;
 
   const radiusLabel = formatRadius(routing?.radiusMeters);
+  const notificationCount = routing?.notificationCount ?? 0;
+  const recipientCount = routing?.recipientCount ?? 0;
+  const fullyRouted = notificationCount > 0 && notificationCount === recipientCount;
 
   return (
     <>
@@ -199,13 +211,16 @@ export default function SosButton({ enabled = false }) {
       {(phase === 'sent' || phase === 'error') && (
         <ActionToastStack>
           {phase === 'sent' ? (
-            <StatusAlert variant="success" flush className="shadow-xl">
+            <StatusAlert variant={fullyRouted ? 'success' : 'warning'} flush className="shadow-xl">
               <div role="status">
-                <p className="font-semibold">Your emergency alert was sent.</p>
+                <p className="font-semibold">
+                  {notificationCount > 0 ? 'Emergency alert sent' : 'Emergency recorded without notifications'}
+                </p>
                 <p className="mt-1 text-sm">
-                  {routing
-                    ? `${routing.caregiverCount} caregiver(s) and ${routing.volunteerCount} volunteer(s)${radiusLabel ? ` within ${radiusLabel}` : ''} were notified.`
-                    : 'Your caregivers and nearby volunteers were notified.'}
+                  {recipientCount > 0
+                    ? `In-app notifications created for ${notificationCount} of ${recipientCount} selected recipients.`
+                    : 'No linked caregiver or eligible volunteer was found.'}
+                  {radiusLabel && ` Volunteer search radius: ${radiusLabel}.`}
                 </p>
               </div>
               <Button ref={resultActionRef} variant="secondary" size="sm" onClick={close} className="mt-3">Close</Button>
@@ -213,12 +228,12 @@ export default function SosButton({ enabled = false }) {
           ) : (
             <StatusAlert variant="error" flush className="shadow-xl">
               <div role="alert">
-                <p className="font-semibold">Alert not sent</p>
+                <p className="font-semibold">Could not confirm the emergency alert</p>
                 <p className="mt-1 text-sm">{errorMessage}</p>
               </div>
               <div className="mt-3 flex gap-2">
-                <Button ref={resultActionRef} variant="danger" size="sm" onClick={sendAlert}>Try again</Button>
-                <Button variant="secondary" size="sm" onClick={close}>Close</Button>
+                <Button variant="danger" size="sm" onClick={sendAlert}>Try again</Button>
+                <Button ref={resultActionRef} variant="secondary" size="sm" onClick={close}>Close</Button>
               </div>
             </StatusAlert>
           )}

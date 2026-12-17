@@ -10,6 +10,14 @@ export const getEmergencyErrorMessage = (err, fallback = 'Could not send the eme
   err?.response?.data?.msg || err?.response?.data?.message || err?.message || fallback
 );
 
+export const fetchEmergencyReplay = async (scenario, signal) => {
+  const response = await axios.get(`${API_BASE_URL}/replay/${scenario}`, {
+    headers: authHeaders(),
+    signal
+  });
+  return response.data;
+};
+
 /**
  * Triggers an emergency alert for the logged-in senior.
  * `location` is optional: when omitted, the server falls back to the

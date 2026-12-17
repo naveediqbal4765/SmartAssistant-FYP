@@ -11,6 +11,11 @@ const EmergencyIncidentSchema = new mongoose.Schema({
     type: String,
     default: 'Senior'
   },
+  source: {
+    type: String,
+    enum: ['manual', 'motion'],
+    default: 'manual'
+  },
   message: {
     type: String,
     required: true

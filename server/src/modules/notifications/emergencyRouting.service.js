@@ -54,13 +54,13 @@ const findAllLocatedVolunteers = () =>
     'location.coordinates': { $ne: [0, 0] }
   }).select('name email phone role location');
 
-const getNearbyVolunteerTargets = async (location) => {
+const getNearbyVolunteerTargets = async (location, allowUnboundedFallback) => {
   if (!location) {
-    return { radiusMeters: null, volunteers: await findAllLocatedVolunteers() };
+    return { radiusMeters: null, volunteers: allowUnboundedFallback ? await findAllLocatedVolunteers() : [] };
   }
 
   const nearby = await locationService.findNearbyVolunteersWithFallback(location.lat, location.lng);
-  if (nearby.volunteers.length) {
+  if (nearby.volunteers.length || !allowUnboundedFallback) {
     return nearby;
   }
 
@@ -100,7 +100,7 @@ const buildNotificationMessage = ({ type, message, location, metadata, timestamp
   return details.join('\n');
 };
 
-const createIncidentIfNeeded = async ({ type, senior, seniorId, message, location, recipients }) => {
+const createIncidentIfNeeded = async ({ type, senior, seniorId, source, message, location, recipients }) => {
   if (type !== 'EMERGENCY') {
     return null;
   }
@@ -108,6 +108,7 @@ const createIncidentIfNeeded = async ({ type, senior, seniorId, message, locatio
   return EmergencyIncident.create({
     seniorId,
     seniorName: senior.name,
+    source,
     message,
     location: location || undefined,
     recipients: recipients.map((recipient) => ({
@@ -118,7 +119,7 @@ const createIncidentIfNeeded = async ({ type, senior, seniorId, message, locatio
 };
 
 const createEmergencyNotification = async (payload = {}) => {
-  const { type, seniorId, message, metadata = {} } = payload;
+  const { type, seniorId, source = 'manual', message, metadata = {} } = payload;
 
   if (!VALID_ALERT_TYPES.includes(type)) {
     return { ok: false, msg: 'Alert type must be EMERGENCY or TASK' };
@@ -128,9 +129,10 @@ const createEmergencyNotification = async (payload = {}) => {
     return { ok: false, msg: 'seniorId and message are required' };
   }
 
-  const location = normalizeAlertLocation(payload.location);
+  const location = normalizeAlertLocation(payload.location || {});
+  const allowUnboundedFallback = type !== 'EMERGENCY' || source !== 'motion';
   const [nearbyResult, caregivers, senior] = await Promise.all([
-    getNearbyVolunteerTargets(location),
+    getNearbyVolunteerTargets(location, allowUnboundedFallback),
     getSeniorCaregivers(seniorId),
     getSeniorSummary(seniorId)
   ]);
@@ -151,6 +153,7 @@ const createEmergencyNotification = async (payload = {}) => {
     type,
     senior,
     seniorId,
+    source,
     message,
     location,
     recipients
