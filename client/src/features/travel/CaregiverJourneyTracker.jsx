@@ -324,8 +324,7 @@ function JourneyCard({ journey, statusVariant, onDelete, isDeleting }) {
     <div className={`motion-interactive group relative overflow-hidden rounded-2xl transition-all duration-200 ease-in-out ${
       isDeleting ? '-translate-x-8 opacity-0' : 'translate-x-0 opacity-100'
     }`}>
-      {/* Delete button revealed behind card on swipe (matches CallHistoryItem) */}
-      {canDelete && (
+      {canDelete && actionOpen && (
         <button
           type="button"
           onClick={(event) => {
@@ -347,7 +346,7 @@ function JourneyCard({ journey, statusVariant, onDelete, isDeleting }) {
         onPointerCancel={canDelete ? () => setSwipeStartX(null) : undefined}
         onClick={canDelete ? handleSelect : undefined}
         className={`relative z-10 rounded-2xl border ${config.borderColor} ${config.bgColor} p-4 ${
-          canDelete ? 'touch-pan-y cursor-pointer transition duration-150 ease-in-out hover:opacity-90' : ''
+          canDelete ? 'touch-pan-y cursor-pointer transition-transform duration-150 ease-in-out' : ''
         } ${canDelete && actionOpen ? '-translate-x-24' : 'translate-x-0'}`}
       >
         <div className="flex items-start justify-between gap-3">

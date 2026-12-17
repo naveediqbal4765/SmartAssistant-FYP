@@ -201,7 +201,10 @@ const ensureJourney = async (ride) => {
 
 const listRides = async (user) => {
   if (user.role === 'elder') {
-    const rides = await Ride.find({ seniorId: user._id }).sort({ createdAt: -1 }).limit(20);
+    const rides = await Ride.find({
+      seniorId: user._id,
+      status: { $in: ['searching', 'offered', 'confirmed'] }
+    }).sort({ createdAt: -1 }).limit(20);
     const ready = await Promise.all(rides.map((ride) => ride.status === 'confirmed' ? ensureJourney(ride) : ride));
     return ready.map((ride) => serializeRide(ride, user));
   }

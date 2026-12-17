@@ -49,9 +49,14 @@ export default function TransportVolunteerForm({ onSettingsChanged }) {
       {profile && (
         <form onSubmit={submit}>
           <fieldset disabled={saving || updating} className="space-y-4">
-            <label className="flex items-center gap-2 text-sm font-semibold text-gray-800">
-              <input type="checkbox" checked={Boolean(profile.optedIn)} onChange={(event) => change('optedIn', event.target.checked)} className="accent-brand-primary" />
-              Receive community ride requests
+            <label className="flex w-fit items-center gap-2 text-sm font-semibold text-gray-800">
+              <input
+                type="checkbox"
+                checked={Boolean(profile.optedIn)}
+                onChange={(event) => change('optedIn', event.target.checked)}
+                className="h-5 !w-5 shrink-0 !p-0 accent-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+              />
+              <span>Receive community ride requests</span>
             </label>
             {profile.optedIn && (
               <>
