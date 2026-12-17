@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import HealthPlaceholder from '../components/HealthPlaceholder';
 import AppointmentCalendar, { toDateKey } from './AppointmentCalendar';
@@ -187,11 +188,7 @@ export default function AppointmentPage() {
   return (
     <HealthPlaceholder title="Appointments">
       <div className="space-y-6">
-        {error && (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-red-700">
-            {error}
-          </div>
-        )}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         {isCaregiver && (
           <div className="rounded-2xl border border-green-100 bg-green-50 p-4 text-brand-primary">

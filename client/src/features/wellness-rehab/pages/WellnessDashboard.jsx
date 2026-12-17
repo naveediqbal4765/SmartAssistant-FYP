@@ -4,6 +4,7 @@ import { ChevronRight, Dumbbell, Utensils } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../../components/ui/Button';
 import FeaturePage from '../../../components/ui/FeaturePage';
+import EmojiIcon from '../../../components/ui/EmojiIcon';
 import LoadingState from '../../../components/ui/LoadingState';
 import WellnessIntelligenceCard from '../components/WellnessIntelligenceCard';
 import {
@@ -196,9 +197,7 @@ export default function WellnessDashboard() {
             }`}
             >
               <div className="flex items-center gap-4">
-                <span className="text-3xl" aria-hidden="true">
-                  {streak > 0 ? '⚠️' : '💪'}
-                </span>
+                <EmojiIcon emoji={streak > 0 ? '⚠️' : '💪'} size={34} />
                 <div>
                   <p className={`text-lg font-semibold ${
                     streak > 0 ? 'text-amber-800' : 'text-blue-800'
@@ -229,7 +228,7 @@ export default function WellnessDashboard() {
             />
           </div>
           <p className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700">
-            <span>ℹ️</span>
+            <EmojiIcon emoji="ℹ️" />
             Personalised exercise and nutrition plans will be available after the IoT Health Sensor module is integrated.
           </p>
           {/* Exercise Section */}
@@ -272,7 +271,7 @@ export default function WellnessDashboard() {
                   tabIndex={-1}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xl" aria-hidden="true">{card.icon}</span>
+                    <EmojiIcon emoji={card.icon} size={28} />
                     <div>
                       <p className="font-semibold text-gray-900">{card.title}</p>
                       <p className="text-xs text-emerald-700">{card.description}</p>
@@ -319,7 +318,7 @@ export default function WellnessDashboard() {
                   className="flex items-center justify-between rounded-xl bg-blue-50 p-3 shadow-sm transition-all duration-150 hover:bg-blue-100 hover:shadow-md hover:-translate-y-0.5"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xl" aria-hidden="true">{meal.icon}</span>
+                    <EmojiIcon emoji={meal.icon} size={28} />
                     <div>
                       <p className="font-semibold text-gray-900">{meal.title}</p>
                       <p className="text-xs text-blue-700">{meal.suggestion}</p>
@@ -332,15 +331,13 @@ export default function WellnessDashboard() {
 
             {nutritionSuggestions.length > 0 && (
               <div className="mt-3 flex items-start gap-2 rounded-xl bg-blue-50/80 p-3">
-                <span aria-hidden="true">
-                  {nutritionSuggestions[0].type === 'hydration'
+                <EmojiIcon emoji={nutritionSuggestions[0].type === 'hydration'
                     ? '💧'
                     : nutritionSuggestions[0].type === 'nutrition'
                       ? '🥗'
                       : nutritionSuggestions[0].type === 'activity'
                         ? '🚶'
-                        : 'ℹ️'}
-                </span>
+                        : 'ℹ️'} />
                 <p className="text-sm font-semibold text-blue-800">
                   {nutritionSuggestions[0].message}
                 </p>

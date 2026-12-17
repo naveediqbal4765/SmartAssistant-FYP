@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useEffect, useRef } from 'react';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
 
@@ -75,7 +76,7 @@ export default function CallScreen({
           {callState === 'in-call' && (
             <p className="mt-1 text-sm font-semibold text-green-300">{durationLabel}</p>
           )}
-          {error && <p className="mt-1 text-sm text-red-300">{error}</p>}
+          <ToastMessage variant="error">{error}</ToastMessage>
         </div>
 
         <div className="flex flex-wrap gap-2">

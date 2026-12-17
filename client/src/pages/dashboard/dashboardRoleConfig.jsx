@@ -1,4 +1,4 @@
-import { Activity, Award, Bell, Calendar, CheckCircle, Clipboard, FileText, Heart, Map, Users } from 'lucide-react';
+import { Activity, Award, Bell, Calendar, CarFront, CheckCircle, Clipboard, FileText, Heart, Map, Users } from 'lucide-react';
 
 export const normalizeDashboardRole = (role) => {
   const normalizedRole = String(role || '').trim().toLowerCase();
@@ -32,7 +32,7 @@ export const roleConfig = {
     greetingSubtitle: 'Ready to make a difference today?',
     panels: ['volunteerReadiness'],
     summary: {
-      title: 'Thank you for being a Volunteer! ❤️',
+      title: 'Thank you for being a Volunteer!',
       icon: '🤝',
       description: "You can view nearby help requests, earn rewards for helping seniors, and make a real difference in someone's life."
     },
@@ -40,6 +40,7 @@ export const roleConfig = {
       { title: 'Available Tasks', icon: Activity, tone: 'success', route: '/task-requests?view=available' },
       { title: 'My Tasks', icon: Clipboard, tone: 'info', route: '/task-requests?view=my' },
       { title: 'Completed Tasks', icon: CheckCircle, tone: 'highlight', route: '/task-requests?view=completed' },
+      { title: 'Community Rides', icon: CarFront, tone: 'teal', route: '/rides' },
       { title: 'My Rewards', icon: Award, tone: 'reward', route: '/task-requests?view=rewards' },
       { title: 'Help Seniors', icon: Users, tone: 'indigo', comingSoon: 'Help Seniors - Coming Soon' },
       { title: 'Impact Stats', icon: Activity, tone: 'teal', comingSoon: 'Impact Stats - Coming Soon' }

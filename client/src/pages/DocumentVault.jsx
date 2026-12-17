@@ -1,3 +1,5 @@
+import ToastMessage from '../components/ui/ToastMessage';
+import EmojiIcon from "../components/ui/EmojiIcon";
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
@@ -7,7 +9,6 @@ import EmptyState from '../components/ui/EmptyState';
 import FeatureCard from '../components/ui/FeatureCard';
 import FeaturePage from '../components/ui/FeaturePage';
 import LoadingState from '../components/ui/LoadingState';
-import StatusAlert from '../components/ui/StatusAlert';
 import { useDialog } from '../components/ui/GlobalDialogProvider';
 
 export default function DocumentVault() {
@@ -31,11 +32,11 @@ export default function DocumentVault() {
   const [selectedFile, setSelectedFile] = useState(null);
 
   const documentTypes = [
-    { value: 'prescription', label: '💊 Prescription' },
-    { value: 'report', label: '📊 Medical Report' },
-    { value: 'id_card', label: '🪪 ID Card' },
-    { value: 'insurance', label: '📄 Insurance' },
-    { value: 'other', label: '📎 Other' }
+    { value: 'prescription', label: 'Prescription', emoji: '💊' },
+    { value: 'report', label: 'Medical Report', emoji: '📊' },
+    { value: 'id_card', label: 'ID Card', emoji: '🪪' },
+    { value: 'insurance', label: 'Insurance', emoji: '📄' },
+    { value: 'other', label: 'Other', emoji: '📎' }
   ];
 
   useEffect(() => {
@@ -126,7 +127,7 @@ export default function DocumentVault() {
       });
 
       if (response.data.success) {
-        setSuccess('✅ Digital Health Vault item uploaded successfully!');
+        setSuccess('Digital Health Vault item uploaded successfully!');
         setShowUpload(false);
         setNewDocument({ title: '', type: 'other', notes: '' });
         setSelectedFile(null);
@@ -159,7 +160,7 @@ export default function DocumentVault() {
       await axios.delete(`http://localhost:5000/api/user/documents/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setSuccess('✅ Digital Health Vault item deleted');
+      setSuccess('Digital Health Vault item deleted');
       fetchDocuments();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
@@ -174,7 +175,8 @@ export default function DocumentVault() {
 
   const getTypeLabel = (type) => {
     const found = documentTypes.find(t => t.value === type);
-    return found ? found.label : '📎 Other';
+    const entry = found || documentTypes.at(-1);
+    return <><EmojiIcon emoji={entry.emoji} size={17} /> {entry.label}</>;
   };
 
   const formatDate = (date) => {
@@ -219,8 +221,8 @@ export default function DocumentVault() {
             </div>
           </div>
 
-          <StatusAlert variant="error">{error}</StatusAlert>
-          <StatusAlert variant="success">{success}</StatusAlert>
+          <ToastMessage variant="error">{error}</ToastMessage>
+          <ToastMessage variant="success">{success}</ToastMessage>
 
           {/* Upload Form */}
           {!readOnly && !accessDenied && showUpload && (
@@ -344,7 +346,7 @@ export default function DocumentVault() {
 
           <div className="mt-6 pt-4 border-t">
             <p className="text-xs text-gray-400 text-center">
-              🔒 Your Digital Health Vault files are stored securely. Max file size: 5MB per file.
+              <EmojiIcon emoji="🔒" size={16} /> Your Digital Health Vault files are stored securely. Max file size: 5MB per file.
             </p>
           </div>
         </FeatureCard>

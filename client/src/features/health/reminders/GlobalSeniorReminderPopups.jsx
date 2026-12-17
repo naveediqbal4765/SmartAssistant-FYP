@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import ReminderNotificationPopup from '../../communication/notifications/ReminderNotificationPopup';
-import { overlayLayers } from '../../../components/ui/overlayLayers';
+import ActionToastStack from '../../../components/ui/ActionToastStack';
 import { playReminderSound } from '../../communication/audio/audioFeedback';
 import AppointmentNotification from '../appointments/AppointmentNotification';
 import {
@@ -40,8 +39,8 @@ const writeStorageSet = (storageKey, valueSet) => {
 
 export default function GlobalSeniorReminderPopups({
   enabled = false,
-  callReminderPopups = [],
-  onDismissCallReminder
+  scheduledReminderPopups = [],
+  onDismissScheduledReminder
 }) {
   const [appointmentReminders, setAppointmentReminders] = useState([]);
   const [medicationReminders, setMedicationReminders] = useState([]);
@@ -116,12 +115,13 @@ export default function GlobalSeniorReminderPopups({
       }
     });
 
-    callReminderPopups.forEach((notification) => {
+    scheduledReminderPopups.forEach((notification) => {
       if (notification?._id) {
-        markSoundPlayed(`call:${notification._id}`);
+        const kind = notification.entityType === 'call_reminder' ? 'call' : 'travel';
+        markSoundPlayed(`${kind}:${notification._id}`);
       }
     });
-  }, [appointmentReminders, callReminderPopups, enabled, markSoundPlayed, medicationReminders]);
+  }, [appointmentReminders, scheduledReminderPopups, enabled, markSoundPlayed, medicationReminders]);
 
   useEffect(() => {
     if (!enabled || !appointmentReminders.length) return undefined;
@@ -177,8 +177,8 @@ export default function GlobalSeniorReminderPopups({
 
   if (!enabled) return null;
 
-  const overlay = (
-    <div className={`pointer-events-none fixed bottom-6 right-6 ${overlayLayers.modal} flex w-full max-w-sm flex-col gap-3 px-4`}>
+  return (
+    <ActionToastStack>
       {appointmentReminders.map((appointment) => (
         <AppointmentNotification
           key={`${appointment._id}:${appointment.reminderVersion}`}
@@ -203,12 +203,10 @@ export default function GlobalSeniorReminderPopups({
         />
       ))}
       <ReminderNotificationPopup
-        notifications={callReminderPopups}
-        onDismiss={onDismissCallReminder}
+        notifications={scheduledReminderPopups}
+        onDismiss={onDismissScheduledReminder}
         floating={false}
       />
-    </div>
+    </ActionToastStack>
   );
-
-  return createPortal(overlay, document.body);
 }

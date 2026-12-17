@@ -20,7 +20,7 @@ const createReminder = async (req, res) => {
 
 const getReminders = async (req, res) => {
   try {
-    const reminders = await reminderService.getReminders(req.user);
+    const reminders = await reminderService.getReminders(req.user, req.query.kind);
     return res.json({ success: true, reminders });
   } catch (err) {
     return handleError(res, err, 'Fetch reminders error:');

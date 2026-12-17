@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader, Siren } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import StatusAlert from '../../components/ui/StatusAlert';
+import ActionToastStack from '../../components/ui/ActionToastStack';
 import { overlayLayers } from '../../components/ui/overlayLayers';
 import { getEmergencyErrorMessage, triggerEmergency } from './emergencyApi';
 
@@ -272,7 +273,7 @@ export default function SosButton({ enabled = false }) {
         </Button>
       </div>
 
-      {phase !== 'idle' && (
+      {(phase === 'countdown' || phase === 'sending') && (
         <div
           className={`fixed inset-0 flex items-center justify-center bg-black/50 p-4 ${overlayLayers.modal}`}
           role="alertdialog"
@@ -317,45 +318,36 @@ export default function SosButton({ enabled = false }) {
               </>
             )}
 
-            {phase === 'sent' && (
-              <>
-                <h2 id="sos-dialog-title" className="text-2xl font-bold text-gray-900">
-                  Help is on the way
-                </h2>
-                <StatusAlert variant="success" className="mt-4 text-left">
-                  <p className="font-semibold">Your emergency alert was sent.</p>
-                  <p className="mt-1 text-sm">
-                    {routing
-                      ? `${routing.caregiverCount} caregiver(s) and ${routing.volunteerCount} volunteer(s)${radiusLabel ? ` within ${radiusLabel}` : ''} were notified.`
-                      : 'Your caregivers and nearby volunteers were notified.'}
-                  </p>
-                </StatusAlert>
-                <Button variant="primary" size="lg" onClick={close} className="w-full">
-                  Close
-                </Button>
-              </>
-            )}
-
-            {phase === 'error' && (
-              <>
-                <h2 id="sos-dialog-title" className="text-2xl font-bold text-gray-900">
-                  Alert not sent
-                </h2>
-                <StatusAlert variant="error" className="mt-4 text-left">
-                  {errorMessage}
-                </StatusAlert>
-                <div className="flex flex-col gap-3">
-                  <Button variant="danger" size="lg" onClick={sendAlert}>
-                    Try again
-                  </Button>
-                  <Button variant="secondary" size="lg" onClick={close}>
-                    Close
-                  </Button>
-                </div>
-              </>
-            )}
           </div>
         </div>
+      )}
+      {(phase === 'sent' || phase === 'error') && (
+        <ActionToastStack>
+          {phase === 'sent' ? (
+            <StatusAlert variant="success" flush className="shadow-xl">
+              <div role="status">
+                <p className="font-semibold">Your emergency alert was sent.</p>
+                <p className="mt-1 text-sm">
+                  {routing
+                    ? `${routing.caregiverCount} caregiver(s) and ${routing.volunteerCount} volunteer(s)${radiusLabel ? ` within ${radiusLabel}` : ''} were notified.`
+                    : 'Your caregivers and nearby volunteers were notified.'}
+                </p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={close} className="mt-3">Close</Button>
+            </StatusAlert>
+          ) : (
+            <StatusAlert variant="error" flush className="shadow-xl">
+              <div role="alert">
+                <p className="font-semibold">Alert not sent</p>
+                <p className="mt-1 text-sm">{errorMessage}</p>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Button variant="danger" size="sm" onClick={sendAlert}>Try again</Button>
+                <Button variant="secondary" size="sm" onClick={close}>Close</Button>
+              </div>
+            </StatusAlert>
+          )}
+        </ActionToastStack>
       )}
     </>
   );

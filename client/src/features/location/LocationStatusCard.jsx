@@ -1,3 +1,4 @@
+import ToastMessage from '../../components/ui/ToastMessage';
 import { useState } from 'react';
 import { AlertTriangle, MapPin, Navigation } from 'lucide-react';
 import useAutoLocationSync from './useAutoLocationSync';
@@ -210,8 +211,8 @@ export default function LocationStatusCard({
         </div>
       )}
 
-      {success && <p className="mt-3 text-sm font-medium text-green-700">{success}</p>}
-      {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+      <ToastMessage variant="success">{success}</ToastMessage>
+      <ToastMessage variant="error">{error}</ToastMessage>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { checkInteractions, getInteractionErrorMessage } from './interactionApi';
@@ -36,8 +37,12 @@ export default function DrugInteractionChecker() {
   const [selectedMedicines, setSelectedMedicines] = useState([]);
   const [result, setResult] = useState(null);
   const [checking, setChecking] = useState(false);
+  const [loadingExplanation, setLoadingExplanation] = useState(false);
   const [error, setError] = useState('');
   const medicineDropdownRef = useRef(null);
+  const checkRequest = useRef(null);
+
+  useEffect(() => () => checkRequest.current?.abort(), []);
 
   const medicineOptions = useMemo(() => {
     return [...drugsDataset]
@@ -121,25 +126,51 @@ export default function DrugInteractionChecker() {
       return;
     }
 
+    checkRequest.current?.abort();
+    const request = new AbortController();
+    checkRequest.current = request;
+    const { signal } = request;
+
     setChecking(true);
+    setLoadingExplanation(false);
     setError('');
     setResult(null);
 
+    let data;
     try {
-      const data = await checkInteractions(medications);
+      data = await checkInteractions(medications, { includeExplanation: false, signal });
+      if (signal.aborted) return;
       setResult(data);
     } catch (err) {
+      if (signal.aborted) return;
       setError(getInteractionErrorMessage(err));
+      return;
     } finally {
-      setChecking(false);
+      if (!signal.aborted) setChecking(false);
+    }
+
+    if (!data.conflicts?.length) return;
+
+    setLoadingExplanation(true);
+    try {
+      const { llmExplanation, llmRateLimited, llmRetryAt } = await checkInteractions(medications, { signal });
+      if (!signal.aborted) setResult({ ...data, llmExplanation, llmRateLimited, llmRetryAt });
+    } catch {
+      // The rule results are already displayed. Keep them visible if Gemini fails.
+    } finally {
+      if (!signal.aborted) setLoadingExplanation(false);
     }
   };
 
   const severity = result?.severity || 'LOW';
-  const detailedExplanation = result?.llmExplanation
-    || result?.explanation
-    || result?.explanations?.join(' ');
-  const explanationTitle = result?.llmExplanation ? 'AI Explanation' : 'Explanation';
+  let explanationStatus = 'AI explanation unavailable.';
+  if (loadingExplanation) {
+    explanationStatus = 'Generating AI explanation…';
+  } else if (result?.llmRateLimited) {
+    explanationStatus = result.llmRetryAt
+      ? `Gemini’s request limit was reached. Try again after ${new Date(result.llmRetryAt).toLocaleString()}.`
+      : 'Gemini’s request limit was reached. Try again later.';
+  }
 
   return (
     <div className="space-y-6">
@@ -255,11 +286,7 @@ export default function DrugInteractionChecker() {
         </div>
       </form>
 
-      {error && (
-        <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-red-700">
-          {error}
-        </div>
-      )}
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       {result && (
         <section className="space-y-5">
@@ -292,24 +319,33 @@ export default function DrugInteractionChecker() {
             ) : (
               <p className="text-gray-700">No category-based conflicts detected.</p>
             )}
+            {!!result.conflicts?.length && !result.llmExplanation && (
+              loadingExplanation ? (
+                <p role="status" className="mt-3 text-sm text-gray-600">{explanationStatus}</p>
+              ) : (
+                <ToastMessage variant={result.llmRateLimited ? 'warning' : 'info'}>{explanationStatus}</ToastMessage>
+              )
+            )}
           </div>
 
-          <div className="motion-card rounded-2xl border border-gray-200 bg-white p-5">
-            <h3 className="mb-3 text-xl font-bold text-gray-900">{explanationTitle}</h3>
-            <div className="space-y-3 text-sm leading-6 text-gray-700">
-              <ReactMarkdown
-                components={{
-                  p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
-                  strong: ({ children }) => <strong className="font-bold text-gray-900">{children}</strong>,
-                  ul: ({ children }) => <ul className="mb-3 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
-                  ol: ({ children }) => <ol className="mb-3 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
-                  li: ({ children }) => <li className="pl-1">{children}</li>
-                }}
-              >
-                {detailedExplanation || 'No category-based interactions detected for the recognized medicines.'}
-              </ReactMarkdown>
+          {result.llmExplanation && (
+            <div className="motion-card rounded-2xl border border-gray-200 bg-white p-5">
+              <h3 className="mb-3 text-xl font-bold text-gray-900">AI Explanation</h3>
+              <div className="space-y-3 text-sm leading-6 text-gray-700">
+                <ReactMarkdown
+                  components={{
+                    p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
+                    strong: ({ children }) => <strong className="font-bold text-gray-900">{children}</strong>,
+                    ul: ({ children }) => <ul className="mb-3 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
+                    ol: ({ children }) => <ol className="mb-3 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
+                    li: ({ children }) => <li className="pl-1">{children}</li>
+                  }}
+                >
+                  {result.llmExplanation}
+                </ReactMarkdown>
+              </div>
             </div>
-          </div>
+          )}
 
           {!!result.unknownMedications?.length && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800">

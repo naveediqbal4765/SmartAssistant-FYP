@@ -1,3 +1,4 @@
+import ToastMessage from '../../../../components/ui/ToastMessage';
 import { useEffect, useRef, useState } from 'react';
 
 const formatDuration = (value) => {
@@ -142,7 +143,7 @@ export default function VoiceRecorder({ disabled, onSendVoice, onClose }) {
           Send
         </button>
       </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <ToastMessage variant="error">{error}</ToastMessage>
     </div>
   );
 }

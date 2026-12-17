@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Activity, Calendar, ChevronRight, Clipboard, FileText, Map, Pill } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CallReminderPanel from '../../components/CallReminderPanel';
+import EmojiIcon from '../../components/ui/EmojiIcon';
 import { getChatSocket } from '../../features/communication/chat/services/socket';
 import { fetchAppointments } from '../../features/health/appointments/appointmentApi';
 import useVitalsSource from '../../features/health/iot/hooks/useVitalsSource';
@@ -700,7 +701,7 @@ function CaregiverWellnessCard({ linkedSenior }) {
                   <div key={meal.key} className="mb-2 rounded-xl bg-white p-3 shadow-sm">
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span aria-hidden="true">{meal.icon}</span>
+                        <EmojiIcon emoji={meal.icon} />
                         <p className="text-sm font-semibold text-gray-800">{meal.label}</p>
                       </div>
                       <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">

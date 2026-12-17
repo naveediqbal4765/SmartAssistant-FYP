@@ -348,65 +348,46 @@ const test8_UnlinkedCaregiver = async () => {
   assert(res.status === 403, `Expected 403, got ${res.status}`);
 };
 
-// Scenario 9: Linked caregivers cannot access without consent or when not active
+// Scenario 9: Linked caregivers cannot see inactive journeys or legacy private live locations
 const test9_LinkedCaregiverRestrictions = async () => {
-  // Ensure clean state
   await ensureNoActiveJourney();
 
-  // Create journey without consent
-  const noConsentJourney = await request('POST', '/api/travel', {
-    pickup: validPickup,
-    destination: validDestination,
-    route: validRoute,
-    caregiverLocationConsent: false
-  }, seniorToken);
-  createdJourneyIds.push(noConsentJourney.body.journey._id);
-
-  // Start it
-  const startRes = await request('POST', `/api/travel/${noConsentJourney.body.journey._id}/start`, {}, seniorToken);
-  assert(startRes.status === 200, `Start no-consent journey: Expected 200, got ${startRes.status}: ${JSON.stringify(startRes.body)}`);
-
-  // Caregiver tries to access (should fail - no consent)
-  const res1 = await request('GET', `/api/travel/${noConsentJourney.body.journey._id}`, null, linkedCaregiverToken);
-  assert(res1.status === 403, `Expected 403 for no consent, got ${res1.status}`);
-  assert(
-    res1.body.msg.includes('consent'),
-    `Expected consent-related error message, got: "${res1.body.msg}"`
-  );
-
-  // Complete it
-  const completeRes = await request('POST', `/api/travel/${noConsentJourney.body.journey._id}/complete`, {}, seniorToken);
-  assert(completeRes.status === 200, `Complete no-consent journey: Expected 200, got ${completeRes.status}`);
-
-  // Create journey with consent but don't start it (planned status)
   const plannedJourney = await request('POST', '/api/travel', {
     pickup: validPickup,
     destination: validDestination,
-    route: validRoute,
-    caregiverLocationConsent: true
+    route: validRoute
   }, seniorToken);
-  createdJourneyIds.push(plannedJourney.body.journey._id);
+  const journeyId = plannedJourney.body.journey._id;
+  createdJourneyIds.push(journeyId);
 
-  // Caregiver tries to access planned journey (should fail - not active)
-  const res2 = await request('GET', `/api/travel/${plannedJourney.body.journey._id}`, null, linkedCaregiverToken);
-  assert(res2.status === 403, `Expected 403 for planned journey, got ${res2.status}`);
-  assert(
-    res2.body.msg.includes('active'),
-    `Expected active-related error message, got: "${res2.body.msg}"`
-  );
+  const planned = await request('GET', `/api/travel/${journeyId}`, null, linkedCaregiverToken);
+  assert(planned.status === 403, `Expected 403 for planned journey, got ${planned.status}`);
+
+  const started = await request('POST', `/api/travel/${journeyId}/start`, {}, seniorToken);
+  assert(started.status === 200, `Expected 200 when starting journey, got ${started.status}`);
+
+  // Simulate an active journey that began before automatic sharing was enabled.
+  await TravelJourney.updateOne({ _id: journeyId }, { $set: { caregiverLocationConsent: false } });
+  const legacy = await request('GET', `/api/travel/${journeyId}`, null, linkedCaregiverToken);
+  assert(legacy.status === 403, `Expected 403 for a legacy private journey, got ${legacy.status}`);
+
+  const completed = await request('POST', `/api/travel/${journeyId}/complete`, {}, seniorToken);
+  assert(completed.status === 200, `Expected 200 when completing journey, got ${completed.status}`);
+  const completedView = await request('GET', `/api/travel/${journeyId}`, null, linkedCaregiverToken);
+  assert(completedView.status === 403, `Expected 403 for completed journey, got ${completedView.status}`);
 };
 
-// Scenario 10: Linked caregivers can access active journey with consent
+// Scenario 10: Starting a journey automatically shares it with the linked caregiver
 const test10_LinkedCaregiverAccess = async () => {
   // Ensure clean state
   await ensureNoActiveJourney();
 
-  // Create journey with consent
+  // An older client can still send the retired checkbox value.
   const journey = await request('POST', '/api/travel', {
     pickup: validPickup,
     destination: validDestination,
     route: validRoute,
-    caregiverLocationConsent: true
+    caregiverLocationConsent: false
   }, seniorToken);
   createdJourneyIds.push(journey.body.journey._id);
 
@@ -415,6 +396,7 @@ const test10_LinkedCaregiverAccess = async () => {
     currentLocation: [-74.006, 40.7128]
   }, seniorToken);
   assert(startRes.status === 200, `Start journey: Expected 200, got ${startRes.status}: ${JSON.stringify(startRes.body)}`);
+  assert(startRes.body.journey.caregiverLocationConsent === true, 'Expected automatic location sharing on start');
 
   // Caregiver accesses (should succeed)
   const res = await request('GET', `/api/travel/${journey.body.journey._id}`, null, linkedCaregiverToken);
@@ -422,6 +404,8 @@ const test10_LinkedCaregiverAccess = async () => {
   assert(res.body.journey, 'Expected journey in response');
   assert(res.body.journey.route, 'Expected route data');
   assert(res.body.journey.currentLocation, 'Expected current location');
+  const active = await request('GET', '/api/travel/caregiver/active', null, linkedCaregiverToken);
+  assert(active.body.journey?._id === journey.body.journey._id, 'Expected the shared journey in the caregiver tracker');
 };
 
 // Scenario 11: Invalid data rejection
@@ -506,8 +490,8 @@ const main = async () => {
     await runTest('6. Location updates work only for active journey', test6_LocationUpdate);
     await runTest('7. Complete and cancel journeys with status transitions', test7_CompleteAndCancel);
     await runTest('8. Unlinked caregivers cannot access journey', test8_UnlinkedCaregiver);
-    await runTest('9. Linked caregivers restricted without consent/not active', test9_LinkedCaregiverRestrictions);
-    await runTest('10. Linked caregivers can access active journey with consent', test10_LinkedCaregiverAccess);
+    await runTest('9. Linked caregivers restricted for inactive or legacy private journeys', test9_LinkedCaregiverRestrictions);
+    await runTest('10. Journey start automatically shares location with the linked caregiver', test10_LinkedCaregiverAccess);
     await runTest('11. Invalid data is rejected', test11_InvalidData);
 
     // Cleanup

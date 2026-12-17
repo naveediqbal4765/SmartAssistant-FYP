@@ -1,3 +1,4 @@
+import ToastMessage from '../../../../components/ui/ToastMessage';
 import { useEffect, useRef, useState } from 'react';
 
 const getVideoMimeType = () => {
@@ -200,7 +201,7 @@ export default function MediaCaptureModal({
               <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
             )}
           </div>
-          {error && <p className="absolute inset-x-4 top-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700 shadow-lg">{error}</p>}
+          <ToastMessage variant="error">{error}</ToastMessage>
           <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-end gap-2 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-4 pb-4 pt-10">
             {error && (
               <button type="button" onClick={useFallback} className="rounded-xl bg-white/90 px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-white">

@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useState } from 'react';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
 
@@ -77,7 +78,7 @@ export default function CreateEventModal({ open, categories, onClose, onCreate }
         <h2 className="text-2xl font-bold text-gray-900">Create Event</h2>
         <p className="mt-1 text-sm text-gray-500">Let the community know about something happening.</p>
 
-        {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         <input
           value={title}

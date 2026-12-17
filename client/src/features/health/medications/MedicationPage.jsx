@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import MedicationList from './MedicationList';
 import MedicationForm from './MedicationForm';
@@ -207,11 +208,7 @@ export default function MedicationPage() {
   return (
     <HealthPlaceholder title="Medications">
       <div className="space-y-6">
-        {error && (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-red-700">
-            {error}
-          </div>
-        )}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         {isSenior && (
           <MedicationForm

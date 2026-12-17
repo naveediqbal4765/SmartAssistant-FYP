@@ -1,3 +1,4 @@
+import EmojiIcon from "../../../../components/ui/EmojiIcon";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { overlayLayers } from '../../../../components/ui/overlayLayers';
@@ -10,7 +11,10 @@ const getReactionUserName = (reaction, currentUserId) => {
   return reaction.userId?.name || 'Member';
 };
 
-const getReactionEmoji = (reaction) => reaction.emoji || reactionEmojiMap[reaction.type] || '';
+const getReactionType = (reaction) => reactionTypes.find((type) => (
+  type === reaction.type || reactionEmojiMap[type] === reaction.emoji
+));
+
 const ACTION_MENU_WIDTH = 192;
 const ACTION_MENU_MARGIN = 8;
 const INTERACTIVE_MESSAGE_TYPES = ['text', 'voice', 'image', 'video', 'file', 'document'];
@@ -131,8 +135,8 @@ function CustomVideoMessage({ src, label }) {
         />
         {!playing && (
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 pl-1 text-2xl text-white shadow-lg">
-              ▶
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 shadow-lg">
+              <EmojiIcon emoji="▶️" size={34} />
             </span>
           </span>
         )}
@@ -156,7 +160,7 @@ function CustomVideoMessage({ src, label }) {
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold transition hover:bg-white/25"
             aria-label={playing ? 'Pause video' : 'Play video'}
           >
-            {playing ? 'Ⅱ' : '▶'}
+            <EmojiIcon emoji={playing ? '⏸️' : '▶️'} size={20} />
           </button>
           <input
             type="range"
@@ -230,7 +234,7 @@ function VoiceWaveformMessage({ src, duration, isMine, seed }) {
         }`}
         aria-label={playing ? 'Pause voice note' : 'Play voice note'}
       >
-        {playing ? 'Ⅱ' : '▶'}
+        <EmojiIcon emoji={playing ? '⏸️' : '▶️'} size={24} />
       </button>
 
       <div className="flex min-w-0 flex-1 justify-center px-1">
@@ -593,7 +597,7 @@ export default function MessageBubble({
 
           {message.messageType === 'call' ? (
             <div className="flex items-center gap-1.5 pr-10 text-sm">
-              <span className={`text-sm leading-none ${isMissedCallMessage ? 'text-red-600' : ''}`}>☎</span>
+              <EmojiIcon emoji="📞" size={17} />
               <div>
                 <p className={isMissedCallMessage ? 'font-semibold text-red-600' : ''}>{message.message || 'Audio call'}</p>
                 {message.duration && !String(message.message || '').includes('—') && (
@@ -616,7 +620,7 @@ export default function MessageBubble({
             <CustomVideoMessage src={mediaSrc} label={fileLabel} />
           ) : ['file', 'document'].includes(message.messageType) && message.mediaUrl ? (
             <a href={mediaSrc} target="_blank" rel="noreferrer" className="flex w-72 max-w-[75vw] items-center gap-3 rounded-2xl bg-white p-3 text-gray-900 no-underline shadow-sm ring-1 ring-black/5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-200 text-xl text-gray-700">📄</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-200 text-xl text-gray-700"><EmojiIcon emoji="📄" size={26} /></span>
               <span>
                 <span className="block font-semibold">{fileLabel}</span>
                 <span className="block text-xs opacity-75">{message.mimeType || 'File'} {formatFileSize(message.size)}</span>
@@ -721,9 +725,9 @@ export default function MessageBubble({
                     className={`flex h-8 w-8 items-center justify-center rounded-full text-lg transition duration-150 ease-out hover:scale-110 hover:bg-gray-100 active:scale-95 ${
                       isActive ? 'motion-pop bg-green-100 ring-1 ring-green-500' : ''
                     }`}
-                    aria-label={`React with ${reactionEmojiMap[reactionType]}`}
+                    aria-label={`React with ${reactionType}`}
                   >
-                    {reactionEmojiMap[reactionType]}
+                    <EmojiIcon emoji={reactionEmojiMap[reactionType]} size={22} />
                   </button>
                 );
               })}
@@ -744,7 +748,7 @@ export default function MessageBubble({
             >
               {reactionSummary.map((reaction) => (
                 <span key={reaction.type} className="mr-1 last:mr-0">
-                  {reaction.emoji}{reaction.count > 1 ? reaction.count : ''}
+                  <EmojiIcon emoji={reaction.emoji} size={15} />{reaction.count > 1 ? reaction.count : ''}
                 </span>
               ))}
             </button>
@@ -757,12 +761,15 @@ export default function MessageBubble({
                 onMouseEnter={clearCloseMenuTimer}
                 onMouseLeave={scheduleCloseInteractiveControls}
               >
-                {reactions.map((reaction, index) => (
-                  <div key={`${getUserId(reaction.userId)}-${reaction.type}-${index}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5">
-                    <span className="text-base">{getReactionEmoji(reaction)}</span>
-                    <span className="font-medium">{getReactionUserName(reaction, currentUserId)}</span>
-                  </div>
-                ))}
+                {reactions.map((reaction, index) => {
+                  const type = getReactionType(reaction);
+                  return (
+                    <div key={`${getUserId(reaction.userId)}-${reaction.type}-${index}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+                      <EmojiIcon emoji={reactionEmojiMap[type]} label={type} />
+                      <span className="font-medium">{getReactionUserName(reaction, currentUserId)}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

@@ -5,6 +5,7 @@ import { resolveConversation } from '../chat/services/chatApi';
 import { markNotificationAsConsumed } from './notificationConsumption';
 import NotificationDropdown from './NotificationDropdown';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
+import { getTravelNotificationLink } from '../../reminders/travelReminderLinks';
 
 export default function NotificationBell({
   className = `fixed right-8 top-6 ${overlayLayers.dropdown}`,
@@ -39,6 +40,25 @@ export default function NotificationBell({
   const handleNotificationClick = async (notification) => {
     if (!notification.isRead) {
       markRead(notification._id);
+    }
+
+    if (notification.entityType === 'travel_safety') {
+      setOpen(false);
+      navigate('/caregiver/journey');
+      return;
+    }
+
+    if (notification.entityType === 'community_ride' && notification.entityId) {
+      setOpen(false);
+      navigate(`/rides?${new URLSearchParams({ rideId: notification.entityId })}`);
+      return;
+    }
+
+    const travelLink = getTravelNotificationLink(notification);
+    if (travelLink) {
+      setOpen(false);
+      navigate(travelLink);
+      return;
     }
 
     if (notification.type === 'group_message' && notification.groupId) {

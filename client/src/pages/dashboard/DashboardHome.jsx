@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import EmojiIcon from '../../components/ui/EmojiIcon';
 import DashboardPanels from './DashboardPanels';
 import { useDialog } from '../../components/ui/GlobalDialogProvider';
 
@@ -63,7 +64,7 @@ export default function DashboardHome({ config, context, greeting }) {
     }
 
     if (module.comingSoon) {
-      await dialog.showAlert({
+      dialog.showAlert({
         title: 'Coming soon',
         message: module.comingSoon
       });
@@ -110,7 +111,7 @@ export default function DashboardHome({ config, context, greeting }) {
 
       <div className="motion-card rounded-2xl border border-gray-200 bg-white/90 p-8 backdrop-blur-sm">
         <div className="mb-4 flex items-center gap-3">
-          <span className="text-4xl">{config.summary.icon}</span>
+          <EmojiIcon emoji={config.summary.icon} size={52} />
           <h3 className="text-2xl font-bold text-brand-primary">{config.summary.title}</h3>
         </div>
         <p className="text-lg leading-relaxed text-gray-700">{config.summary.description}</p>

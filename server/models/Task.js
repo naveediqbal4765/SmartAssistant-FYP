@@ -92,6 +92,16 @@ const TaskSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  mobilityPreference: {
+    type: String,
+    enum: [
+      'No special assistance',
+      'Walking assistance',
+      'Wheelchair assistance',
+      'Assistance with stairs',
+      'General mobility support'
+    ]
+  },
   completionProof: {
     photo: String,
     note: String,

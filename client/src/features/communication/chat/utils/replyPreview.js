@@ -8,10 +8,10 @@ export const getSenderName = (message, currentUserId, fallback = 'Member') => {
 
 export const getReplyPreviewText = (message) => {
   if (!message) return '';
-  if (message.messageType === 'voice') return '🎤 Voice Message';
-  if (message.messageType === 'image') return `🖼️ ${message.fileName || message.message || 'Image'}`;
-  if (message.messageType === 'video') return `🎬 ${message.fileName || message.message || 'Video'}`;
-  if (['file', 'document'].includes(message.messageType)) return `📄 ${message.fileName || message.message || 'File'}`;
+  if (message.messageType === 'voice') return 'Voice Message';
+  if (message.messageType === 'image') return message.fileName || message.message || 'Image';
+  if (message.messageType === 'video') return message.fileName || message.message || 'Video';
+  if (['file', 'document'].includes(message.messageType)) return message.fileName || message.message || 'File';
   return message.message || 'Attachment';
 };
 

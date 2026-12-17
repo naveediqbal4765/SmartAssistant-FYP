@@ -140,9 +140,9 @@ const shouldRequestLlmExplanation = (result) => {
     && result.conflicts.length > 0;
 };
 
-const checkInteractions = async (medications = []) => {
+const checkInteractions = async (medications = [], { includeExplanation = true } = {}) => {
   const engineResult = generateInteractionResult(medications);
-  const llmResult = shouldRequestLlmExplanation(engineResult)
+  const llmResult = includeExplanation && shouldRequestLlmExplanation(engineResult)
     ? await explainInteraction(engineResult)
     : null;
   const llmExplanation = typeof llmResult === 'string' ? llmResult : llmResult?.explanation;
@@ -150,7 +150,8 @@ const checkInteractions = async (medications = []) => {
   return {
     ...engineResult,
     explanation: getRuleEngineExplanation(engineResult),
-    llmExplanation: llmExplanation || null
+    llmExplanation: llmExplanation || null,
+    ...(llmResult?.rateLimited && { llmRateLimited: true, llmRetryAt: llmResult.retryAt })
   };
 };
 

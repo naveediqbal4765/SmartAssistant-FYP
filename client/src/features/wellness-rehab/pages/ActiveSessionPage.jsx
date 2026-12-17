@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 // Module: Wellness & Rehabilitation | Phase 5 — Pose Correction
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -5,7 +6,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Button from '../../../components/ui/Button';
 import FeatureCard from '../../../components/ui/FeatureCard';
 import FeaturePage from '../../../components/ui/FeaturePage';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import useVitalsSource from '../../health/iot/hooks/useVitalsSource';
 import CameraPermissionScreen from '../components/CameraPermissionScreen';
 import PoseCamera from '../components/PoseCamera';
@@ -217,7 +217,7 @@ export default function ActiveSessionPage() {
 
           <RestTimer />
 
-          {error && <StatusAlert variant="error">{error}</StatusAlert>}
+          {error && <ToastMessage variant="error">{error}</ToastMessage>}
 
           <Button
             onClick={handleComplete}

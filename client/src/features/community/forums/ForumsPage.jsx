@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { Search, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -5,7 +6,6 @@ import FeaturePage from '../../../components/ui/FeaturePage';
 import Button from '../../../components/ui/Button';
 import LoadingState from '../../../components/ui/LoadingState';
 import EmptyState from '../../../components/ui/EmptyState';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import CreateForumModal, { CATEGORY_LABELS } from './CreateForumModal';
 import {
   createForum as createForumApi,
@@ -79,7 +79,7 @@ export default function ForumsPage() {
       onBack={() => navigate('/community')}
       actions={<Button onClick={() => setCreateOpen(true)}>+ Start a Group</Button>}
     >
-      <StatusAlert variant="error">{error}</StatusAlert>
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">

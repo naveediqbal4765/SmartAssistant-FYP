@@ -1,6 +1,12 @@
 import axios from 'axios';
 
 const API_BASE = 'http://localhost:5000/api/travel';
+export const ACTIVE_JOURNEY_CHANGED = 'active-journey-changed';
+
+const publishJourneyChange = (data) => {
+  window.dispatchEvent(new CustomEvent(ACTIVE_JOURNEY_CHANGED, { detail: data.journey }));
+  return data;
+};
 
 const getAuthHeaders = () => ({
   headers: {
@@ -8,10 +14,10 @@ const getAuthHeaders = () => ({
   }
 });
 
-export const createJourney = async ({ pickup, destination, route, caregiverLocationConsent }) => {
+export const createJourney = async ({ pickup, destination, route }) => {
   const response = await axios.post(
     API_BASE,
-    { pickup, destination, route, caregiverLocationConsent },
+    { pickup, destination, route },
     getAuthHeaders()
   );
   return response.data;
@@ -38,15 +44,20 @@ export const startJourney = async (journeyId, currentLocation = null) => {
     { currentLocation },
     getAuthHeaders()
   );
+  return publishJourneyChange(response.data);
+};
+
+export const updateJourneyLocation = async (journeyId, coordinates, { accuracy, recordedAt } = {}) => {
+  const response = await axios.patch(
+    `${API_BASE}/${journeyId}/location`,
+    { coordinates, accuracy, recordedAt },
+    getAuthHeaders()
+  );
   return response.data;
 };
 
-export const updateJourneyLocation = async (journeyId, coordinates) => {
-  const response = await axios.patch(
-    `${API_BASE}/${journeyId}/location`,
-    { coordinates },
-    getAuthHeaders()
-  );
+export const acknowledgeTravelAlerts = async (journeyId, alertIds) => {
+  const response = await axios.patch(`${API_BASE}/${journeyId}/safety/acknowledge`, { alertIds }, getAuthHeaders());
   return response.data;
 };
 
@@ -56,7 +67,7 @@ export const completeJourney = async (journeyId) => {
     {},
     getAuthHeaders()
   );
-  return response.data;
+  return publishJourneyChange(response.data);
 };
 
 export const cancelJourney = async (journeyId) => {
@@ -65,7 +76,7 @@ export const cancelJourney = async (journeyId) => {
     {},
     getAuthHeaders()
   );
-  return response.data;
+  return publishJourneyChange(response.data);
 };
 
 // ── Caregiver API ────────────────────────────────────────────────────────────

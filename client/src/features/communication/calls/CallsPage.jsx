@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Phone, PhoneMissed, Video } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FeaturePage from '../../../components/ui/FeaturePage';
+import ToastMessage from '../../../components/ui/ToastMessage';
 import Button from '../../../components/ui/Button';
 import { useDialog } from '../../../components/ui/GlobalDialogProvider';
 import { deleteMessage, fetchConversations, fetchMessages } from '../chat/services/chatApi';
@@ -503,9 +504,7 @@ export default function CallsPage() {
       )}
     >
       <div className="motion-card rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-        {callError && (
-          <div className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{callError}</div>
-        )}
+        <ToastMessage variant="error">{callError}</ToastMessage>
         {!callError && loadingCalls && (
           <div className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Loading call history...</div>
         )}

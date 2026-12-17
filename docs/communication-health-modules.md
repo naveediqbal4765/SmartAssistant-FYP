@@ -399,7 +399,7 @@ Backend files:
 - `server/src/modules/health/interactions/interaction.service.js` - Re-export to nested interaction service.
 - `server/src/modules/health/interactions/service/interaction.service.js` - Dataset mapping, interaction rules, severity, and optional LLM explanation.
 - `server/src/modules/health/interactions/rules/interaction.rules.js` - Drug category interaction rules.
-- `server/src/modules/health/interactions/llm/llm.service.js` - Optional OpenRouter explanation service.
+- `server/src/modules/health/interactions/llm/llm.service.js` - Optional Gemini explanation service.
 - `server/src/modules/health/interactions/data/drugs.dataset.json` - Local drug dataset.
 - `server/src/modules/health/vault/vault.routes.js` - Health vault status route.
 - `server/src/modules/health/vault/vault.controller.js` - Health vault status controller.
@@ -596,6 +596,6 @@ External services and shared utilities:
 - MongoDB through Mongoose.
 - Cloudinary for Digital Health Vault uploads.
 - Socket.IO for telemetry and reminder sync.
-- Optional OpenRouter via `OPENROUTER_API_KEY` for interaction explanations.
+- Optional Gemini for interaction explanations. Add `GEMINI_API_KEY` from Google AI Studio to `server/.env` and restart the backend. The default model is `gemini-3.8-flash`. Set `GEMINI_MODEL` to use another Gemini model that supports a low thinking level. When Gemini is unavailable, the checker shows the local rule explanation.
 - `server/src/modules/communication/sockets/socket.manager.js` for shared realtime emits.
 - `server/src/shared/jwt/authMiddleware.js` for protected APIs.
