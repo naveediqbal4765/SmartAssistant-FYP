@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useEffect, useRef } from 'react';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
 
@@ -43,7 +44,7 @@ export default function CallScreen({
   const durationLabel = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
   const containerClassName = embedded
     ? 'motion-panel-in flex h-full min-h-0 flex-col bg-gray-900 p-5 text-white'
-    : `motion-panel-in fixed inset-x-4 bottom-6 ${overlayLayers.call} mx-auto max-w-3xl rounded-2xl bg-gray-900 p-5 text-white shadow-2xl`;
+    : `floating-call-panel motion-panel-in fixed inset-x-4 bottom-6 ${overlayLayers.call} mx-auto max-w-3xl rounded-2xl bg-gray-900 p-5 text-white shadow-2xl`;
 
   return (
     <div className={containerClassName}>
@@ -75,7 +76,7 @@ export default function CallScreen({
           {callState === 'in-call' && (
             <p className="mt-1 text-sm font-semibold text-green-300">{durationLabel}</p>
           )}
-          {error && <p className="mt-1 text-sm text-red-300">{error}</p>}
+          <ToastMessage variant="error">{error}</ToastMessage>
         </div>
 
         <div className="flex flex-wrap gap-2">

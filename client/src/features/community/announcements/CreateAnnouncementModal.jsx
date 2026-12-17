@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useState } from 'react';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
 
@@ -62,7 +63,7 @@ export default function CreateAnnouncementModal({ open, categories, audiences, o
         <h2 className="text-2xl font-bold text-gray-900">Post an Announcement</h2>
         <p className="mt-1 text-sm text-gray-500">Share important updates with the community.</p>
 
-        {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         <input
           value={title}

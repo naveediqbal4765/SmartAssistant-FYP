@@ -1,10 +1,10 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 // Module: Wellness & Rehabilitation | Phase 1 — Fitness Tracking
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import EmptyState from '../../../components/ui/EmptyState';
 import FeaturePage from '../../../components/ui/FeaturePage';
 import LoadingState from '../../../components/ui/LoadingState';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import ExerciseCard from '../components/ExerciseCard';
 import { getExerciseLibrary, startSession } from '../services/wellnessService';
 
@@ -100,7 +100,7 @@ export default function ExerciseLibraryPage() {
       backLabel="Back to Wellness"
       onBack={() => navigate('/wellness')}
     >
-      {error && <StatusAlert variant="error">{error}</StatusAlert>}
+      {error && <ToastMessage variant="error">{error}</ToastMessage>}
 
       {loading ? (
         <LoadingState label="Loading exercises..." />

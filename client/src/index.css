@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+.senior-sos-layout {
+  --sos-dock-height: 4rem;
+  --sos-dock-bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + .75rem));
+  --sos-dock-clearance: calc(var(--sos-dock-bottom) + var(--sos-dock-height) + .75rem);
+}
+
+.senior-sos-layout .app-page-content {
+  padding-bottom: var(--sos-dock-clearance);
+}
+
+.senior-sos-layout .floating-call-panel {
+  bottom: var(--sos-dock-clearance);
+}
+
 /* ====================== */
 /* Senior-Friendly Styles */
 /* ====================== */

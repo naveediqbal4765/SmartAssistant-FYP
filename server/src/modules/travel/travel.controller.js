@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const TravelJourney = require('./models/TravelJourney');
+const { recordTravelLocation } = require('./travelLocation.service');
 const User = require('../../../models/User');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -38,12 +39,7 @@ const createJourney = async (req, res) => {
       });
     }
 
-    const {
-      pickup,
-      destination,
-      route,
-      caregiverLocationConsent
-    } = req.body;
+    const { pickup, destination, route } = req.body;
 
     // Validate pickup
     if (!pickup || !pickup.address || !pickup.coordinates) {
@@ -123,7 +119,6 @@ const createJourney = async (req, res) => {
         distanceMeters: route.distanceMeters,
         estimatedDurationSeconds: route.estimatedDurationSeconds
       },
-      caregiverLocationConsent: !!caregiverLocationConsent,
       status: 'planned'
     });
 
@@ -276,6 +271,7 @@ const startJourney = async (req, res) => {
         {
           $set: {
             status: 'active',
+            caregiverLocationConsent: true,
             startedAt: new Date(),
             currentLocation: {
               type: 'Point',
@@ -334,7 +330,7 @@ const updateLocation = async (req, res) => {
     }
 
     const { id } = req.params;
-    const { coordinates } = req.body;
+    const { coordinates, accuracy = 0, recordedAt = Date.now() } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ success: false, msg: 'Invalid journey ID' });
@@ -346,23 +342,19 @@ const updateLocation = async (req, res) => {
         msg: 'Valid coordinates [longitude, latitude] are required'
       });
     }
+    const now = Date.now();
+    if (!Number.isFinite(accuracy) || accuracy < 0
+      || !Number.isFinite(recordedAt) || Math.abs(now - recordedAt) > 120_000) {
+      return res.status(400).json({ success: false, msg: 'A recent GPS reading and valid accuracy are required' });
+    }
 
-    const journey = await TravelJourney.findOneAndUpdate(
+    const journey = await recordTravelLocation(
       {
         _id: id,
         seniorId: req.user._id,
         status: 'active'
       },
-      {
-        $set: {
-          currentLocation: {
-            type: 'Point',
-            coordinates
-          },
-          lastLocationUpdateAt: new Date()
-        }
-      },
-      { new: true }
+      { coordinates, accuracy, observedAt: recordedAt, now }
     );
 
     if (!journey) {
@@ -385,7 +377,33 @@ const updateLocation = async (req, res) => {
       journey
     });
   } catch (err) {
+    if (err.status === 409) return res.status(409).json({ success: false, msg: err.message });
     console.error('Update location error:', err);
+    return res.status(500).json({ success: false, msg: 'Server error' });
+  }
+};
+
+const acknowledgeTravelAlerts = async (req, res) => {
+  try {
+    if (req.user.role !== 'elder') {
+      return res.status(403).json({ success: false, msg: 'Only the senior can acknowledge travel alerts' });
+    }
+    const { id } = req.params;
+    const { alertIds } = req.body || {};
+    if (!mongoose.isObjectIdOrHexString(id) || !Array.isArray(alertIds) || alertIds.length === 0
+      || !alertIds.every((item) => mongoose.isObjectIdOrHexString(item))) {
+      return res.status(400).json({ success: false, msg: 'A valid journey and travel alerts are required' });
+    }
+
+    const journey = await TravelJourney.findOneAndUpdate(
+      { _id: id, seniorId: req.user._id, status: 'active', 'safetyAlerts._id': { $in: alertIds } },
+      { $set: { 'safetyAlerts.$[alert].acknowledgedAt': new Date() } },
+      { new: true, arrayFilters: [{ 'alert._id': { $in: alertIds }, 'alert.acknowledgedAt': null }] }
+    );
+    if (!journey) return res.status(404).json({ success: false, msg: 'Active journey or alerts not found' });
+    return res.json({ success: true, journey });
+  } catch (err) {
+    console.error('Acknowledge travel alerts error:', err);
     return res.status(500).json({ success: false, msg: 'Server error' });
   }
 };
@@ -759,6 +777,7 @@ module.exports = {
   getJourney,
   startJourney,
   updateLocation,
+  acknowledgeTravelAlerts,
   completeJourney,
   cancelJourney,
   getCaregiverActiveJourney,

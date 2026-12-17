@@ -1,3 +1,4 @@
+import ToastMessage from '../components/ui/ToastMessage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import L from 'leaflet';
@@ -32,6 +33,7 @@ import {
   verifyTask
 } from '../features/tasks/taskApi';
 import { formatTaskCategory, getTaskCategoryUi, getTaskPriorityUi } from '../features/tasks/taskUiConfig';
+import EmojiIcon from '../components/ui/EmojiIcon';
 
 const emptyForm = {
   title: '',
@@ -101,12 +103,20 @@ const getCurrentUser = () => {
   }
 };
 
+const toCompanionLocalTime = (value) => {
+  const date = new Date(value);
+  const localTime = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localTime.toISOString().slice(0, 16);
+};
+
 const toForm = (task) => ({
   title: task.title || '',
   description: task.description || '',
   category: task.category || 'other',
   priority: task.priority || 'medium',
-  scheduledTime: task.scheduledTime ? new Date(task.scheduledTime).toISOString().slice(0, 16) : '',
+  scheduledTime: task.scheduledTime
+    ? (task.mobilityPreference ? toCompanionLocalTime(task.scheduledTime) : new Date(task.scheduledTime).toISOString().slice(0, 16))
+    : '',
   pickupLocation: normalizeLocation(task.pickupLocation || task.location || {}),
   dropLocation: normalizeLocation(task.dropLocation || {})
 });
@@ -322,7 +332,7 @@ function MapPickerModal({
           className="mt-2 w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
           placeholder="Click the map to resolve an address"
         />
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
@@ -361,10 +371,10 @@ function VerificationStarRating({ value, onChange }) {
           onMouseLeave={() => setHoverRating(0)}
           aria-label={`Select ${rating} star${rating > 1 ? 's' : ''}`}
           className={`text-xl leading-none transition hover:scale-110 ${
-            rating <= activeRating ? 'text-yellow-400' : 'text-gray-300'
+            rating <= activeRating ? '' : 'grayscale opacity-40'
           }`}
         >
-          ★
+          <EmojiIcon emoji="🌟" size={22} />
         </button>
       ))}
     </div>
@@ -394,9 +404,7 @@ function TaskCard({
   const canVolunteerManage = mode === 'volunteer' && ['accepted', 'in_progress'].includes(task.status);
   const canVerify = mode === 'senior' && ['completed_pending_verification', 'completed'].includes(task.status);
   const priorityUi = getTaskPriorityUi(task.priority);
-  const categoryLabel = ['senior', 'senior-history', 'available', 'volunteer', 'history'].includes(mode)
-    ? formatTaskCategory(task.category)
-    : getTaskCategoryUi(task.category).label;
+  const category = getTaskCategoryUi(task.category);
 
   return (
     <FeatureCard className="p-5">
@@ -413,15 +421,16 @@ function TaskCard({
           <div className="mt-3 grid grid-cols-1 gap-2 text-xs text-gray-500 sm:grid-cols-2">
             {showSeniorRequester && (
               <span className="inline-flex items-center gap-1 font-semibold text-gray-600">
-                <span aria-hidden="true">👤</span>
+                <EmojiIcon emoji="👤" size={16} />
                 Requested by: {seniorName}
                 <span className="rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-primary">
                   Senior
                 </span>
               </span>
             )}
-            <span>Category: {categoryLabel}</span>
+            <span className="inline-flex items-center gap-1">Category: <EmojiIcon emoji={category.emoji} size={16} /> {category.label}</span>
             <span>Scheduled: {formatDate(task.scheduledTime)}</span>
+            {task.mobilityPreference && <span>Mobility preference: {task.mobilityPreference}</span>}
             <LocationText label="Pickup" location={task.pickupLocation || task.location} />
             <LocationText label="Drop" location={task.dropLocation} />
             {volunteerName && <span>Volunteer: {volunteerName}</span>}
@@ -912,18 +921,22 @@ export default function TaskRequests() {
     setError('');
     setSuccess('');
 
-    const payload = {
-      title: formData.title,
-      description: formData.description,
-      category: formData.category,
-      priority: formData.priority,
-      scheduledTime: formData.scheduledTime || null,
-      pickupLocation: formData.pickupLocation,
-      dropLocation: formData.dropLocation,
-      location: formData.pickupLocation
-    };
-
     try {
+      let scheduledTime = formData.scheduledTime || null;
+      if (scheduledTime && editingTask?.mobilityPreference) {
+        scheduledTime = new Date(scheduledTime).toISOString();
+      }
+      const payload = {
+        title: formData.title,
+        description: formData.description,
+        category: formData.category,
+        priority: formData.priority,
+        scheduledTime,
+        pickupLocation: formData.pickupLocation,
+        dropLocation: formData.dropLocation,
+        location: formData.pickupLocation
+      };
+
       const saved = editingTask?._id
         ? await updateTaskRequest(editingTask._id, payload)
         : await createTaskRequest(payload);
@@ -1156,8 +1169,8 @@ export default function TaskRequests() {
       maxWidth="max-w-5xl"
     >
       <div className="space-y-6">
-        <StatusAlert variant="error">{error}</StatusAlert>
-        <StatusAlert variant="success">{success}</StatusAlert>
+        <ToastMessage variant="error">{error}</ToastMessage>
+        <ToastMessage variant="success">{success}</ToastMessage>
         <MapPickerModal
           field={mapPicker.field}
           draftLocation={mapPicker.draftLocation}

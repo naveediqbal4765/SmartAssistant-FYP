@@ -1,3 +1,4 @@
+import ToastMessage from '../components/ui/ToastMessage';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -6,7 +7,6 @@ import Button from '../components/ui/Button';
 import FeatureCard from '../components/ui/FeatureCard';
 import FeaturePage from '../components/ui/FeaturePage';
 import LoadingState from '../components/ui/LoadingState';
-import StatusAlert from '../components/ui/StatusAlert';
 
 function PrivacyToggle({ label, description, field, value, onChange }) {
   return (
@@ -78,7 +78,7 @@ export default function PrivacySettings() {
       });
       
       if (response.data.success) {
-        setSuccess('✅ Privacy settings saved!');
+        setSuccess('Privacy settings saved!');
         setTimeout(() => setSuccess(''), 3000);
       }
     } catch (err) {
@@ -111,8 +111,8 @@ export default function PrivacySettings() {
             </div>
           </div>
 
-          <StatusAlert variant="error">{error}</StatusAlert>
-          <StatusAlert variant="success">{success}</StatusAlert>
+          <ToastMessage variant="error">{error}</ToastMessage>
+          <ToastMessage variant="success">{success}</ToastMessage>
 
           <div className="space-y-2">
             <PrivacyToggle

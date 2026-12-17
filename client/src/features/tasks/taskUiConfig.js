@@ -8,10 +8,6 @@ export const taskCategoryUi = {
   other: { emoji: '📌', label: 'Other' }
 };
 
-export const categoryEmojiMap = Object.fromEntries(
-  Object.entries(taskCategoryUi).map(([category, config]) => [category, config.emoji])
-);
-
 export const taskPriorityUi = {
   low: {
     label: 'Low',
@@ -43,7 +39,4 @@ export const getTaskPriorityUi = (priority = 'medium') => (
   taskPriorityUi[priority] || taskPriorityUi.medium
 );
 
-export const formatTaskCategory = (category) => {
-  const config = getTaskCategoryUi(category);
-  return `${config.emoji} ${config.label}`;
-};
+export const formatTaskCategory = (category) => getTaskCategoryUi(category).label;

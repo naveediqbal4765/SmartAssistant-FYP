@@ -1,0 +1,63 @@
+.dock {
+  right: max(1rem, calc(env(safe-area-inset-right, 0px) + .75rem));
+  bottom: var(--sos-dock-bottom, 1rem);
+}
+
+.trigger {
+  height: var(--sos-dock-height, 4rem);
+  min-width: 7rem;
+  touch-action: manipulation;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #bf253d, #981b2c);
+  box-shadow: 0 8px 20px #64162638, 0 2px 4px #64162629;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.trigger:hover:not(:disabled) {
+  background: #a61c32;
+  box-shadow: 0 10px 24px #6416264a, 0 3px 6px #64162636;
+}
+
+.trigger:focus-visible {
+  outline: 3px solid #641326;
+  outline-offset: 3px;
+}
+
+.trigger:active:not(:disabled) {
+  background: #861526;
+  box-shadow: 0 4px 10px #6416264a;
+}
+
+.siren {
+  background: #ffffff26;
+  box-shadow: inset 0 1px #ffffff3d;
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  height: fit-content;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+}
+
+.dialog::backdrop {
+  background: #1f1014a8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trigger {
+    transition: transform 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .trigger:hover:not(:disabled) { transform: translateY(-2px); }
+  }
+
+  .trigger:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+}

@@ -1,8 +1,10 @@
+import ActionToastStack from '../../components/ui/ActionToastStack';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button';
 import { acceptTask, ignoreTask } from './taskApi';
 import { getTaskCategoryUi, getTaskPriorityUi } from './taskUiConfig';
+import EmojiIcon from '../../components/ui/EmojiIcon';
 import { resolveConversation } from '../communication/chat/services/chatApi';
 import { getChatSocket } from '../communication/chat/services/socket';
 
@@ -129,7 +131,7 @@ export default function ActionableTaskNotifications({ notificationState }) {
   };
 
   return (
-    <div className="fixed right-6 top-24 z-[70] w-80 space-y-3">
+    <ActionToastStack>
       {taskNotifications.map((notification) => {
         const task = notification.task;
         const isCreatedTask = notification.taskAction === 'created';
@@ -140,12 +142,13 @@ export default function ActionableTaskNotifications({ notificationState }) {
             <div className="mt-2 space-y-1 text-sm text-gray-700">
               <p className="font-semibold">{task.title}</p>
               <p className="font-semibold text-gray-600">
-                👤 Requested by: {getSeniorName(task)}
+                <EmojiIcon emoji="👤" size={16} /> Requested by: {getSeniorName(task)}
                 <span className="ml-2 rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-primary">
                   Senior
                 </span>
               </p>
-              <p>Category: {getTaskCategoryUi(task.category).label}</p>
+              <p>Category: <EmojiIcon emoji={getTaskCategoryUi(task.category).emoji} size={16} /> {getTaskCategoryUi(task.category).label}</p>
+              {task.mobilityPreference && <p>Mobility preference: {task.mobilityPreference}</p>}
               <LocationLine label="Pickup" location={task.pickupLocation || task.location} />
               <LocationLine label="Drop" location={task.dropLocation} />
               <p>
@@ -177,6 +180,6 @@ export default function ActionableTaskNotifications({ notificationState }) {
           </div>
         );
       })}
-    </div>
+    </ActionToastStack>
   );
 }

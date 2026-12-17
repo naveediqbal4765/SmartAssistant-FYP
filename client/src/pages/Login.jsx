@@ -1,3 +1,5 @@
+import ToastMessage from '../components/ui/ToastMessage';
+import EmojiIcon from "../components/ui/EmojiIcon";
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -114,13 +116,13 @@ export default function Login({ onLogin }) {
       const res = await axios.post(url, payload);
 
       if (isRegister) {
-        setSuccess(res.data.msg || "✅ Registration Successful! Please verify your email.");
+        setSuccess(res.data.msg || "Registration Successful! Please verify your email.");
         setUnverifiedEmail(form.email);
         setShowVerification(true);
       } else {
         localStorage.setItem('token', res.data.token);
         localStorage.setItem('user', JSON.stringify(res.data.user));
-        setSuccess(res.data.msg || "✅ Login Successful!");
+        setSuccess(res.data.msg || "Login Successful!");
         setAuthTransitioning(true);
 
         setTimeout(() => {
@@ -215,8 +217,8 @@ export default function Login({ onLogin }) {
   {/* Image at Top Center */}
   <div className="mb-6 sm:mb-8 flex justify-center">
     <img 
-      src="/images/logo.png" 
-      alt="Senior Care Illustration" 
+      src="/images/logo.svg"
+      alt=""
       className="w-32 max-w-full h-auto"
     />
   </div>
@@ -240,23 +242,15 @@ export default function Login({ onLogin }) {
                 {/* Logo at Top of Form */}
                 <div className="flex justify-center mb-6">
                   <img 
-                    src="/images/logo.png" 
-                    alt="Logo" 
+                    src="/images/logo.svg"
+                    alt="Smart Assistant logo"
                     className="w-16 h-16 sm:w-20 sm:h-20 object-contain"
                   />
                 </div>
                 
-                {error && (
-                  <div className="bg-red-100 text-red-600 p-3 rounded-xl mb-4 text-sm text-center">
-                    {error}
-                  </div>
-                )}
+                <ToastMessage variant="error">{error}</ToastMessage>
 
-                {success && (
-                  <div className="bg-green-100 text-green-600 p-3 rounded-xl mb-4 text-sm text-center">
-                    {success}
-                  </div>
-                )}
+                <ToastMessage variant="success">{success}</ToastMessage>
 
                 <form onSubmit={handleSubmit}>
                   <div key={isRegister ? 'register' : 'login'} className={getFormMotionClass()}>
@@ -393,7 +387,7 @@ export default function Login({ onLogin }) {
                                 : 'bg-white text-[#1c382a] hover:bg-[#eef4f0] active:bg-[#dce8e1]'
                             }`}
                           >
-                            🤝 Volunteer
+                            <EmojiIcon emoji="🤝" size={17} /> Volunteer
                           </button>
                           <button
                             type="button"
@@ -404,7 +398,7 @@ export default function Login({ onLogin }) {
                                 : 'bg-white text-[#1c382a] hover:bg-[#eef4f0] active:bg-[#dce8e1]'
                             }`}
                           >
-                            👴 Senior
+                            <EmojiIcon emoji="👴" size={17} /> Senior
                           </button>
                           <button
                             type="button"
@@ -415,7 +409,7 @@ export default function Login({ onLogin }) {
                                 : 'bg-white text-[#1c382a] hover:bg-[#eef4f0] active:bg-[#dce8e1]'
                             }`}
                           >
-                            🏥 Caregiver
+                            <EmojiIcon emoji="🏥" size={17} /> Caregiver
                           </button>
                         </div>
                       </div>

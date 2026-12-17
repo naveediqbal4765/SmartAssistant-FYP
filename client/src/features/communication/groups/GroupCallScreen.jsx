@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useEffect, useRef } from 'react';
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
@@ -86,7 +87,7 @@ export default function GroupCallScreen({
             <p className="text-sm text-white/70">
               {callState === 'joining' ? 'Connecting...' : `${participants.length} participant${participants.length === 1 ? '' : 's'} · ${durationLabel}`}
             </p>
-            {error && <p className="mt-1 text-sm text-red-300">{error}</p>}
+            <ToastMessage variant="error">{error}</ToastMessage>
           </div>
 
           <div className="flex flex-wrap gap-2">

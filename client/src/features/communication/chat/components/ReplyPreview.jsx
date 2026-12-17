@@ -1,3 +1,4 @@
+import EmojiIcon from "../../../../components/ui/EmojiIcon";
 export default function ReplyPreview({ replyTo, onCancel }) {
   if (!replyTo) return null;
 
@@ -20,10 +21,10 @@ export default function ReplyPreview({ replyTo, onCancel }) {
               <img src={mediaSrc} alt="" className="h-10 w-10 rounded-lg object-cover" />
             )}
             {isVideo && (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-200 text-lg">🎬</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-200 text-lg"><EmojiIcon emoji="🎬" size={24} /></span>
             )}
             {isFile && (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-200 text-lg">📄</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-200 text-lg"><EmojiIcon emoji="📄" size={24} /></span>
             )}
             <p className="truncate text-sm text-gray-700">{replyTo.preview}</p>
           </div>

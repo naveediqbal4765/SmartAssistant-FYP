@@ -1,5 +1,6 @@
 // Module: Wellness & Rehabilitation | Phase 2 — Nutrition Tracking
 import { Trash2 } from 'lucide-react';
+import EmojiIcon from '../../../components/ui/EmojiIcon';
 import FoodSearchBar from './FoodSearchBar';
 
 const mealLabels = {
@@ -32,7 +33,7 @@ export default function MealSection({ mealType, logs = [], onFoodLogged, onDelet
     <div>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-brand-primary">
-          <span className="mr-2" aria-hidden="true">{mealIcons[mealType] || '🍽️'}</span>
+          <EmojiIcon emoji={mealIcons[mealType] || '🍽️'} size={24} className="mr-2" />
           {mealLabels[mealType] || mealType}
         </h2>
         {logs.length > 0 && (

@@ -1,3 +1,4 @@
+import ToastMessage from '../components/ui/ToastMessage';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -44,7 +45,7 @@ export default function ForgotPassword() {
       const response = await axios.post('http://localhost:5000/api/auth/forgot-password', { email });
       
       if (response.data.success) {
-        setSuccess('✅ Reset code sent to your email!');
+        setSuccess('Reset code sent to your email!');
         setStep('otp');
         setOtp(['', '', '', '', '', '']);
       } else {
@@ -116,7 +117,7 @@ export default function ForgotPassword() {
 
       if (response.data.success) {
         setResetToken(response.data.resetToken);
-        setSuccess('✅ Code verified! Create your new password.');
+        setSuccess('Code verified! Create your new password.');
         setStep('reset');
       } else {
         setError(response.data.msg || 'Invalid code');
@@ -152,7 +153,7 @@ export default function ForgotPassword() {
       });
 
       if (response.data.success) {
-        setSuccess('✅ Password reset successful! Redirecting...');
+        setSuccess('Password reset successful! Redirecting...');
         setTimeout(() => navigate('/login'), 2000);
       } else {
         setError(response.data.msg || 'Failed to reset password');
@@ -175,7 +176,7 @@ export default function ForgotPassword() {
       const response = await axios.post('http://localhost:5000/api/auth/forgot-password', { email });
       
       if (response.data.success) {
-        setSuccess('✅ New reset code sent!');
+        setSuccess('New reset code sent!');
         setOtp(['', '', '', '', '', '']);
         inputRefs.current[0]?.focus();
       } else {
@@ -220,18 +221,10 @@ export default function ForgotPassword() {
         </div>
 
         {/* Error Message */}
-        {error && (
-          <div className="bg-red-100 text-red-700 p-3 rounded-lg mb-4 text-sm text-center">
-            {error}
-          </div>
-        )}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         {/* Success Message */}
-        {success && (
-          <div className="bg-green-100 text-green-700 p-3 rounded-lg mb-4 text-sm text-center">
-            {success}
-          </div>
-        )}
+        <ToastMessage variant="success">{success}</ToastMessage>
 
         {/* Step 1: Email Form */}
         {step === 'email' && (

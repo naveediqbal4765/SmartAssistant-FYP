@@ -1,5 +1,23 @@
 const mongoose = require('mongoose');
 
+const travelSafetyStateSchema = new mongoose.Schema({
+  revision: Number,
+  lastObservedAt: Number,
+  lastGoodAt: Number,
+  offRouteSince: Number,
+  offRouteAlerted: Boolean,
+  stopAnchor: { type: [Number], default: undefined },
+  stoppedSince: Number,
+  stopAlerted: Boolean
+}, { _id: false });
+
+const travelSafetyAlertSchema = new mongoose.Schema({
+  type: { type: String, enum: ['route_deviation', 'prolonged_stop'], required: true },
+  detectedAt: { type: Date, required: true },
+  acknowledgedAt: Date,
+  deliveredAt: Date
+});
+
 const TravelJourneySchema = new mongoose.Schema({
   seniorId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -90,6 +108,9 @@ const TravelJourneySchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+
+  safetyState: { type: travelSafetyStateSchema, select: false },
+  safetyAlerts: { type: [travelSafetyAlertSchema], default: undefined },
 
   startedAt: {
     type: Date,

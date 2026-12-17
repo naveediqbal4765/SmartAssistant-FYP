@@ -1,15 +1,11 @@
+import ToastMessage from './ui/ToastMessage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
 import { Bell, ChevronRight, Plus, Trash2, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDialog } from './ui/GlobalDialogProvider';
 import { getChatSocket } from '../features/communication/chat/services/socket';
-
-const API_BASE_URL = 'http://localhost:5000/api/reminders';
-
-const authHeaders = () => ({
-  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
-});
+import { createReminder, deleteReminder, fetchReminders } from '../features/reminders/reminderApi';
+import { getTravelNotificationLink, getTravelReminderLink } from '../features/reminders/travelReminderLinks';
 
 const formatTime = (value) => {
   if (!value) return '';
@@ -36,7 +32,7 @@ const isScheduledTimeInFuture = (value) => {
   return !Number.isNaN(scheduledAt.getTime()) && scheduledAt > new Date();
 };
 
-export default function CallReminderPanel({ preview = false }) {
+export default function CallReminderPanel({ preview = false, kind = 'call' }) {
   const navigate = useNavigate();
   const dialog = useDialog();
   const [reminders, setReminders] = useState([]);
@@ -49,6 +45,7 @@ export default function CallReminderPanel({ preview = false }) {
   const [error, setError] = useState('');
   const [scheduledTimeError, setScheduledTimeError] = useState('');
   const minScheduledTime = toDateTimeLocalValue(new Date());
+  const isTravel = kind === 'travel';
 
   const upcomingReminders = useMemo(() => {
     return reminders
@@ -56,17 +53,12 @@ export default function CallReminderPanel({ preview = false }) {
       .sort((a, b) => new Date(a.scheduledAt || a.scheduledTime) - new Date(b.scheduledAt || b.scheduledTime));
   }, [reminders]);
 
-  const loadReminders = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await axios.get(API_BASE_URL, { headers: authHeaders() });
-      setReminders(response.data.reminders || []);
-    } catch (err) {
-      setError(err.response?.data?.msg || 'Failed to load reminders');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadReminders = useCallback(() => (
+    fetchReminders(preview ? undefined : kind)
+      .then(setReminders)
+      .catch((err) => setError(err.response?.data?.msg || 'Failed to load reminders'))
+      .finally(() => setLoading(false))
+  ), [kind, preview]);
 
   useEffect(() => {
     loadReminders();
@@ -74,15 +66,17 @@ export default function CallReminderPanel({ preview = false }) {
 
   useEffect(() => {
     const socket = getChatSocket();
-    const handleCallReminderTriggered = (notification = {}) => {
-      if (notification.entityType === 'call_reminder') {
+    const handleReminderTriggered = (notification = {}) => {
+      const isTravelReminder = Boolean(getTravelNotificationLink(notification));
+      const isCallReminder = notification.entityType === 'call_reminder';
+      if ((isTravelReminder && (preview || isTravel)) || (isCallReminder && (preview || !isTravel))) {
         loadReminders();
       }
     };
 
-    socket.on('newNotification', handleCallReminderTriggered);
-    return () => socket.off('newNotification', handleCallReminderTriggered);
-  }, [loadReminders]);
+    socket.on('newNotification', handleReminderTriggered);
+    return () => socket.off('newNotification', handleReminderTriggered);
+  }, [isTravel, loadReminders, preview]);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -95,12 +89,8 @@ export default function CallReminderPanel({ preview = false }) {
     }
 
     try {
-      const response = await axios.post(
-        API_BASE_URL,
-        { title, reminderText: title, targetUserName, scheduledAt: scheduledTime, scheduledTime },
-        { headers: authHeaders() }
-      );
-      setReminders((current) => [...current, response.data.reminder]);
+      const reminder = await createReminder({ title, reminderText: title, targetUserName, scheduledAt: scheduledTime, scheduledTime });
+      setReminders((current) => [...current, reminder]);
       setTitle('');
       setTargetUserName('');
       setScheduledTime('');
@@ -114,7 +104,7 @@ export default function CallReminderPanel({ preview = false }) {
   const handleDelete = async (reminderId) => {
     setReminders((current) => current.filter((reminder) => reminder._id !== reminderId));
     try {
-      await axios.delete(`${API_BASE_URL}/${reminderId}`, { headers: authHeaders() });
+      await deleteReminder(reminderId);
     } catch (err) {
       setError(err.response?.data?.msg || 'Failed to delete reminder');
       loadReminders();
@@ -139,9 +129,7 @@ export default function CallReminderPanel({ preview = false }) {
     setReminders((current) => current.filter((reminder) => !reminderIdSet.has(String(reminder._id))));
 
     try {
-      await Promise.all(reminderIds.map((reminderId) => (
-        axios.delete(`${API_BASE_URL}/${reminderId}`, { headers: authHeaders() })
-      )));
+      await Promise.all(reminderIds.map(deleteReminder));
     } catch (err) {
       setError(err.response?.data?.msg || 'Failed to clear call reminders');
       loadReminders();
@@ -165,26 +153,27 @@ export default function CallReminderPanel({ preview = false }) {
               <Bell size={24} />
             </span>
             <div>
-              <h3 className="text-2xl font-bold text-brand-primary">Upcoming Call Reminders</h3>
-              <p className="mt-1 text-gray-700">Next reminders only. Open the full page to manage all call alerts.</p>
+              <h3 className="text-2xl font-bold text-brand-primary">Reminders</h3>
+              <p className="mt-1 text-gray-700">View your next call and travel reminders.</p>
             </div>
           </div>
           <ChevronRight size={22} className="shrink-0 text-emerald-700 transition group-hover:translate-x-1" />
         </div>
 
-        {error && <div className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         <div className="mt-4 space-y-2">
           {!previewReminders.length && (
             <p className="rounded-xl bg-gray-50 p-3 text-sm font-semibold text-gray-500">
-              {loading ? 'Loading reminders...' : 'No upcoming call reminders'}
+              {loading ? 'Loading reminders...' : 'No upcoming reminders'}
             </p>
           )}
           {previewReminders.map((reminder) => (
             <div key={reminder._id} className="rounded-xl bg-emerald-50 p-3">
               <p className="font-semibold text-gray-900">{reminder.title}</p>
               <p className="mt-1 text-sm text-emerald-700">
-                Call {reminder.targetUserName} at {formatTime(reminder.scheduledAt || reminder.scheduledTime)}
+                {getTravelReminderLink(reminder) ? 'Travel reminder at' : `Call ${reminder.targetUserName} at`}{' '}
+                {formatTime(reminder.scheduledAt || reminder.scheduledTime)}
               </p>
             </div>
           ))}
@@ -203,12 +192,11 @@ export default function CallReminderPanel({ preview = false }) {
             <Bell size={22} />
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-gray-900">Call Reminders</h3>
-            <p className="text-sm text-gray-700">Simple alerts for future calls.</p>
+            <h3 className="text-2xl font-bold text-gray-900">{isTravel ? 'Travel Reminders' : 'Call Reminders'}</h3>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {upcomingReminders.length > 0 && (
+          {!isTravel && upcomingReminders.length > 0 && (
             <button
               type="button"
               onClick={handleClearAll}
@@ -218,18 +206,22 @@ export default function CallReminderPanel({ preview = false }) {
               {clearingAll ? 'Clearing...' : 'Clear All'}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowForm((value) => !value)}
-            className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700"
-          >
-            {showForm ? <X size={18} /> : <Plus size={18} />}
-            {showForm ? 'Close' : 'Add Reminder'}
-          </button>
+          {isTravel ? (
+            <Link to="/travel?view=history" className="font-semibold text-brand-primary underline">Open Journey History</Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowForm((value) => !value)}
+              className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700"
+            >
+              {showForm ? <X size={18} /> : <Plus size={18} />}
+              {showForm ? 'Close' : 'Add Reminder'}
+            </button>
+          )}
         </div>
       </div>
 
-      {error && <div className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</div>}
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       {showForm && (
         <form onSubmit={handleCreate} className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-4">
@@ -269,16 +261,21 @@ export default function CallReminderPanel({ preview = false }) {
       )}
 
       <div className="mt-5 space-y-3">
-        {!upcomingReminders.length && (
-          <p className="text-gray-700">No upcoming call reminders.</p>
+        {!upcomingReminders.length && !error && (
+          <p className="text-gray-700">{loading ? 'Loading reminders...' : isTravel ? 'No upcoming travel reminders.' : 'No upcoming call reminders.'}</p>
         )}
         {upcomingReminders.map((reminder) => (
           <div key={reminder._id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 p-4">
             <div>
               <p className="font-semibold text-gray-900">{reminder.title}</p>
               <p className="text-sm text-gray-700">
-                Call {reminder.targetUserName} at {formatTime(reminder.scheduledAt || reminder.scheduledTime)}
+                {isTravel ? 'Scheduled for' : `Call ${reminder.targetUserName} at`} {formatTime(reminder.scheduledAt || reminder.scheduledTime)}
               </p>
+              {isTravel && (
+                <Link to={getTravelReminderLink(reminder) || '/travel?view=history'} className="mt-1 inline-block text-sm font-semibold text-brand-primary underline">
+                  Open journey
+                </Link>
+              )}
             </div>
             <button
               type="button"

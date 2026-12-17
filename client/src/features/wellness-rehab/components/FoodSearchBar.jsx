@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 // Module: Wellness & Rehabilitation | Phase 2 — Nutrition Tracking
 import { useEffect, useState } from 'react';
 import Button from '../../../components/ui/Button';
@@ -136,11 +137,7 @@ export default function FoodSearchBar({ mealType, onFoodLogged }) {
         <p className="mt-3 text-sm text-gray-500">Searching foods...</p>
       )}
 
-      {error && (
-        <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
-          {error}
-        </p>
-      )}
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       {results.length > 0 && (
         <div className="mt-4 space-y-3">

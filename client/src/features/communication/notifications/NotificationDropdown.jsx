@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useRef, useState } from 'react';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
 import { NotificationSkeletonList } from '../../../components/ui/Skeleton';
@@ -60,7 +61,7 @@ export default function NotificationDropdown({
 
       <div className="max-h-96 overflow-y-auto">
         {loading && <NotificationSkeletonList />}
-        {error && <div className="p-4 text-red-600">{error}</div>}
+        <ToastMessage variant="error">{error}</ToastMessage>
         {!loading && !error && !notifications.length && (
           <div className="p-4 text-gray-500">No notifications yet.</div>
         )}

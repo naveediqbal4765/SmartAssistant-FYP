@@ -194,7 +194,7 @@ const normalizeAppointmentReminder = (appointment) => ({
 
 const getSenior = (seniorId) => User.findById(seniorId).select('linkedCaregivers');
 
-const processDueCallReminders = async (now) => {
+const processDueScheduledReminders = async (now) => {
   const dueReminders = await Reminder.find(getDueReminderQuery(now))
     .sort({ scheduledAt: 1, scheduledTime: 1 })
     .limit(25);
@@ -217,13 +217,17 @@ const processDueCallReminders = async (now) => {
     const userId = reminder.userId || reminder.seniorId;
     if (!userId) continue;
 
+    const travelId = reminder.journeyId || reminder.companionRequestId;
+    const reminderText = reminder.title || reminder.reminderText;
     await notificationService.createNotification({
       userId,
       type: 'system',
-      title: 'Call reminder',
-      message: `${reminder.title || reminder.reminderText} - Call ${reminder.targetUserName}`,
-      entityType: 'call_reminder',
-      entityId: reminder._id
+      title: travelId ? 'Travel reminder' : 'Call reminder',
+      message: travelId ? reminderText : `${reminderText} - Call ${reminder.targetUserName}`,
+      entityType: reminder.journeyId ? 'travel_journey_reminder'
+        : reminder.companionRequestId ? 'travel_companion_reminder'
+        : 'call_reminder',
+      entityId: travelId || reminder._id
     });
   }
 };
@@ -314,7 +318,7 @@ const processDueReminders = async () => {
 
   try {
     const now = new Date();
-    await processDueCallReminders(now);
+    await processDueScheduledReminders(now);
     await processDueAppointmentReminders(now);
     await processDueMedicationReminders(now);
   } catch (err) {
@@ -325,7 +329,7 @@ const processDueReminders = async () => {
   }
 };
 
-const getNextCallReminderAt = async (now) => {
+const getNextScheduledReminderAt = async (now) => {
   const reminder = await Reminder.findOne({
     status: 'active',
     $or: [
@@ -358,7 +362,7 @@ const getNextMedicationReminderAt = async (now) => {
 const getNextReminderRunAt = async () => {
   const now = new Date();
   const candidates = await Promise.all([
-    getNextCallReminderAt(now),
+    getNextScheduledReminderAt(now),
     getNextAppointmentReminderAt(now),
     getNextMedicationReminderAt(now)
   ]);

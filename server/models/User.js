@@ -1,5 +1,12 @@
 const mongoose = require('mongoose');
 
+const communityTransportSchema = new mongoose.Schema({
+  optedIn: { type: Boolean, default: false },
+  vehicleType: { type: String, trim: true, maxlength: 60 },
+  vehicleColor: { type: String, trim: true, maxlength: 40 },
+  plateNumber: { type: String, trim: true, maxlength: 24 }
+}, { _id: false });
+
 const UserSchema = new mongoose.Schema({
   name: { 
     type: String, 
@@ -64,6 +71,10 @@ const UserSchema = new mongoose.Schema({
       type: Date,
       default: null
     }
+  },
+  communityTransport: {
+    type: communityTransportSchema,
+    select: false
   },
   
   // ========== OTP FIELDS for Registration ==========

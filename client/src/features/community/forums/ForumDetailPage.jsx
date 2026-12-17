@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { Heart, MessageCircle, Send, Trash2, Users } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -244,7 +245,7 @@ export default function ForumDetailPage() {
   if (!forum) {
     return (
       <FeaturePage title="Group not found" backLabel="Back" onBack={() => navigate('/community/forums')}>
-        <StatusAlert variant="error">{error || 'This group is unavailable.'}</StatusAlert>
+        <ToastMessage variant="error">{error || 'This group is unavailable.'}</ToastMessage>
       </FeaturePage>
     );
   }
@@ -261,7 +262,7 @@ export default function ForumDetailPage() {
         </Button>
       )}
     >
-      <StatusAlert variant="error">{error}</StatusAlert>
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       {forum.description && (
         <div className="mb-5 flex items-start gap-2 rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
