@@ -547,7 +547,7 @@ function App() {
       <ToastProvider>
         <GlobalDialogProvider>
           <ScrollToTopOnRouteChange />
-          <div className="min-h-screen bg-slate-50">
+          <div className={`min-h-screen bg-slate-50 ${isAuthenticated && ['elder', 'senior'].includes(userRole) ? 'senior-sos-layout' : ''}`}>
             {shouldUseAuthenticatedProviders ? (
               <NotificationProvider>
                 <JourneyTrackingProvider enabled={isAuthenticated && userRole === 'elder'}>
