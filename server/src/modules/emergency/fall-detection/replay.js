@@ -1,10 +1,9 @@
 const model = require('./fall-model.json');
 const recordings = require('./replay-recordings.json');
 const { createFallPredictor } = require('./predict');
-const { createSafetyCheck } = require('./safety-check');
+const { createSafetyCheck, COUNTDOWN_MS } = require('./safety-check');
 
 const predict = createFallPredictor(model);
-const COUNTDOWN_MS = 15000;
 
 function replayRecording(scenario) {
   if (!Object.hasOwn(recordings, scenario)) return null;

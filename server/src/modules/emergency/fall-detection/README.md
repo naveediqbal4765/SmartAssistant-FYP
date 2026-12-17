@@ -18,4 +18,13 @@ Sign in as a senior and open **Dashboard → Emergency Readiness → Auto SOS re
 
 The replay evaluates the model first, then looks for seven continuous seconds of stillness within ten seconds of a possible fall. Movement resets the stillness timer. A sample gap over 250 ms ends the check. Confirmed inactivity starts a 15-second countdown with a cancel option. The countdown displays a test alert on the dashboard.
 
+## USB wristband test
+
+1. Open [`firmware/wristband/wristband.ino`](../../../../../firmware/wristband/wristband.ino) in Arduino IDE. Use the board settings for your ESP32 and install the Adafruit MPU6050, Adafruit Unified Sensor, and MAX30100 PulseOximeter libraries. The sketch uses SDA on GPIO21 and SCL on GPIO22. The MPU-6050 address is `0x68`.
+2. Upload the sketch. Use Serial Monitor at `115200` baud to check that motion produces JSON lines in the format `[uptimeMs, ax, ay, az, gx, gy, gz]`. Close Serial Monitor before starting the backend, which needs access to the same port.
+3. Install the backend dependencies and set `WRISTBAND_SERIAL_PORT` to the board's COM port, such as `COM5`, in `server/.env`. Set `WRISTBAND_SENIOR_ID` to the senior account's `id` from the login response or the `user` item in browser local storage.
+4. Restart the server, sign in as that senior and open **Dashboard → Emergency Readiness → Live wristband test**. A stillness confirmation starts the dashboard test countdown. The detector rearms when motion resumes after the countdown expires or is cancelled.
+
+The firmware samples at 18 Hz and converts to `g` and degrees per second. A valid optional MAX30100 thumb reading is printed as a separate line. The USB path uses the app dashboard for test alerts. Direct Wi-Fi and caregiver delivery can be tested after the hardware connection is verified.
+
 Dataset reference: [UP-Fall Detection Dataset](https://doi.org/10.3390/s19091988).

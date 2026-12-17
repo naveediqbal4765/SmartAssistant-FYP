@@ -1,6 +1,7 @@
 const MAX_SAMPLE_GAP_MS = 250;
 const REQUIRED_STILLNESS_MS = 7000;
 const CHECK_TIMEOUT_MS = 10000;
+const COUNTDOWN_MS = 15000;
 
 function isStill(previous, current) {
   const [ax, ay, az, gx, gy, gz] = current;
@@ -70,4 +71,4 @@ function createSafetyCheck(predict, { windowSamples, hopSamples }) {
   };
 }
 
-module.exports = { createSafetyCheck };
+module.exports = { createSafetyCheck, isStill, COUNTDOWN_MS };

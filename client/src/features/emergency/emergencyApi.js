@@ -18,6 +18,16 @@ export const fetchEmergencyReplay = async (scenario, signal) => {
   return response.data;
 };
 
+export const fetchWristbandStatus = async (signal) => {
+  const response = await axios.get(`${API_BASE_URL}/wristband`, { headers: authHeaders(), signal });
+  return response.data;
+};
+
+export const cancelWristbandTest = async (incidentId) => {
+  const response = await axios.post(`${API_BASE_URL}/wristband/cancel`, { incidentId }, { headers: authHeaders() });
+  return response.data;
+};
+
 /**
  * Triggers an emergency alert for the logged-in senior.
  * `location` is optional: when omitted, the server falls back to the

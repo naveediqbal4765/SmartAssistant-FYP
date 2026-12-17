@@ -6,6 +6,7 @@ import CallReminderPanel from '../../components/CallReminderPanel';
 import EmojiIcon from '../../components/ui/EmojiIcon';
 import { getChatSocket } from '../../features/communication/chat/services/socket';
 import FallReplayCard from '../../features/emergency/FallReplayCard';
+import WristbandTestCard from '../../features/emergency/WristbandTestCard';
 import { fetchAppointments } from '../../features/health/appointments/appointmentApi';
 import useVitalsSource from '../../features/health/iot/hooks/useVitalsSource';
 import { fetchMedications } from '../../features/health/medications/medicationApi';
@@ -337,6 +338,7 @@ function SeniorReadinessPanel() {
     >
       <div className="space-y-5">
         <FallReplayCard />
+        <WristbandTestCard />
         <TelemetryReadinessCard
           title="Live Health Telemetry"
           description="Your latest vitals and emergency readiness status."

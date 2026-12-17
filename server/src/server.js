@@ -8,6 +8,7 @@ const { initializeCommunicationSockets } = require('./modules/communication/sock
 const { startReminderWorker } = require('./modules/reminders/reminder.worker');
 const { startRideExpiryWorker } = require('./modules/community-rides/ride.worker');
 const { startTelemetrySimulator } = require('./modules/health/telemetry/telemetry.simulator');
+const { startWristbandUsb } = require('./modules/emergency/fall-detection/wristband-usb');
 
 const PORT = process.env.PORT || 5000;
 const httpServer = http.createServer(app);
@@ -20,6 +21,7 @@ connectDatabase()
       startReminderWorker();
       startRideExpiryWorker();
       startTelemetrySimulator();
+      startWristbandUsb();
     });
   })
   .catch((err) => {
