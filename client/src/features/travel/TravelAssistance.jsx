@@ -27,6 +27,7 @@ import AddressInput from './AddressInput';
 import { makeAddressPopup } from './mapPopup';
 import { useJourneyTrackingState } from './journeyTrackingContext';
 import TravelReminderForm from './TravelReminderForm';
+import { getChatSocket } from '../communication/chat/services/socket';
 import { createTaskRequest, fetchTaskRequests, getTaskErrorMessage } from '../tasks/taskApi';
 import {
   createJourney,
@@ -214,46 +215,54 @@ function CompanionRequestForm({ plannedPickup, plannedDestination, onClose, onSu
   );
 }
 
-const companionStatusLabels = {
+const currentCompanionStatusLabels = {
   pending: 'Pending',
   accepted: 'Accepted',
-  in_progress: 'In progress',
-  completed_pending_verification: 'Awaiting verification',
-  completed: 'Awaiting verification',
-  verified_completed: 'Completed',
-  cancelled: 'Cancelled'
+  in_progress: 'In progress'
 };
 
-function CompanionRequestHistory({ submitted, linkedRequestId }) {
+function CurrentCompanionRequests({ submitted, linkedRequestId }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const currentRequests = requests.filter((task) => Object.hasOwn(currentCompanionStatusLabels, task.status));
+  const linkedCurrentRequestId = currentRequests.find((task) => task._id === linkedRequestId)?._id;
+  const linkedRequest = requests.find((task) => task._id === linkedRequestId);
 
   useEffect(() => {
-    let active = true;
-    fetchTaskRequests()
-      .then((tasks) => {
-        if (!active) return;
+    const socket = getChatSocket();
+    const refreshEvents = ['connect', 'task_created', 'task_updated', 'task_accepted', 'task_completed', 'task_verified', 'task_deleted'];
+    let latestLoad = 0;
+    const loadRequests = async () => {
+      const load = ++latestLoad;
+      try {
+        const tasks = await fetchTaskRequests();
+        if (load !== latestLoad) return;
         setRequests(tasks.filter((task) => (
           task.mobilityPreference || (task.category === 'companionship' && task.title === companionRequestTitle)
         )));
         setError('');
-      })
-      .catch((err) => {
-        if (active) setError(err.response?.data?.msg || 'Could not load companion requests.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
+      } catch (err) {
+        if (load === latestLoad) setError(err.response?.data?.msg || 'Could not load companion requests.');
+      } finally {
+        if (load === latestLoad) setLoading(false);
+      }
+    };
+
+    refreshEvents.forEach((event) => socket.on(event, loadRequests));
+    loadRequests();
+    return () => {
+      latestLoad += 1;
+      refreshEvents.forEach((event) => socket.off(event, loadRequests));
+    };
   }, [loadAttempt, submitted]);
 
   useEffect(() => {
-    if (linkedRequestId && requests.some((task) => task._id === linkedRequestId)) {
-      document.getElementById(`companion-${linkedRequestId}`)?.scrollIntoView({ block: 'center' });
+    if (linkedCurrentRequestId) {
+      document.getElementById(`companion-${linkedCurrentRequestId}`)?.scrollIntoView({ block: 'center' });
     }
-  }, [linkedRequestId, requests]);
+  }, [linkedCurrentRequestId]);
 
   const retry = () => {
     setError('');
@@ -262,9 +271,9 @@ function CompanionRequestHistory({ submitted, linkedRequestId }) {
   };
 
   return (
-    <section className="space-y-4" aria-label="Companion requests">
+    <section className="space-y-4" aria-label="Current companion requests">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-gray-900">Companion Requests</h2>
+        <h2 className="text-lg font-bold text-gray-900">Current Companion Requests</h2>
         <Link to="/task-requests" className="font-semibold text-brand-primary underline">View Task Requests</Link>
       </div>
       {submitted && <ToastMessage variant="success">Your companion request was submitted.</ToastMessage>}
@@ -275,13 +284,15 @@ function CompanionRequestHistory({ submitted, linkedRequestId }) {
           <Button variant="secondary" onClick={retry}>Try again</Button>
         </div>
       )}
-      {!loading && !error && requests.length === 0 && (
-        <p className="text-sm text-gray-600">{linkedRequestId ? 'The linked companion request is unavailable.' : 'No companion requests yet.'}</p>
+      {!loading && !error && !linkedRequestId && currentRequests.length === 0 && (
+        <p className="text-sm text-gray-600">No current companion requests.</p>
       )}
-      {!loading && !error && linkedRequestId && requests.length > 0 && !requests.some((task) => task._id === linkedRequestId) && (
-        <p role="status" className="text-sm text-gray-600">The linked companion request is unavailable.</p>
+      {!loading && !error && linkedRequestId && !linkedCurrentRequestId && (
+        <p role="status" className="text-sm text-gray-600">
+          {linkedRequest ? 'Find the linked companion request in Task Requests.' : 'The linked companion request is unavailable.'}
+        </p>
       )}
-      {requests.map((task) => (
+      {currentRequests.map((task) => (
         <article
           key={task._id}
           id={`companion-${task._id}`}
@@ -290,16 +301,14 @@ function CompanionRequestHistory({ submitted, linkedRequestId }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold text-gray-900">{task.title}</h3>
             <span className="rounded-full bg-gray-100 px-2 py-1 font-medium">
-              {companionStatusLabels[task.status] || task.status}
+              {currentCompanionStatusLabels[task.status]}
             </span>
           </div>
           <p>Pickup: {task.pickupLocation?.address}</p>
           <p>Destination: {task.dropLocation?.address}</p>
           {task.scheduledTime && <p>Scheduled: {formatDate(task.scheduledTime)}</p>}
           {task.mobilityPreference && <p>Mobility preference: {task.mobilityPreference}</p>}
-          {['pending', 'accepted', 'in_progress'].includes(task.status) && (
-            <TravelReminderForm companionRequestId={task._id} destination={task.dropLocation?.address} />
-          )}
+          <TravelReminderForm companionRequestId={task._id} destination={task.dropLocation?.address} />
         </article>
       ))}
     </section>
@@ -1251,7 +1260,7 @@ export default function TravelAssistance({ canRequestCompanion }) {
               ))}
             </div>
           )}
-          {canRequestCompanion && <CompanionRequestHistory submitted={companionSubmitted} linkedRequestId={linkedRequestId} />}
+          {canRequestCompanion && <CurrentCompanionRequests submitted={companionSubmitted} linkedRequestId={linkedRequestId} />}
         </section>
       )}
     </FeaturePage>

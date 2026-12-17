@@ -2,8 +2,9 @@ import ToastMessage from '../../components/ui/ToastMessage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CarFront, ExternalLink } from 'lucide-react';
+import inDriveLogo from '../../assets/indrive-logo.png';
+import yangoLogo from '../../assets/yango-logo.png';
 import Button from '../../components/ui/Button';
-import EmptyState from '../../components/ui/EmptyState';
 import FeaturePage from '../../components/ui/FeaturePage';
 import LoadingState from '../../components/ui/LoadingState';
 import { getChatSocket } from '../communication/chat/services/socket';
@@ -16,6 +17,7 @@ import { getJourney, startJourney } from './services/travelApi';
 const providers = [
   {
     name: 'inDrive',
+    logo: inDriveLogo,
     url: 'https://indriver.onelink.me/lhG6',
     fallback: [
       { label: 'App Store', url: 'https://apps.apple.com/pk/app/indrive-rides-at-your-price/id780125801' },
@@ -24,6 +26,7 @@ const providers = [
   },
   {
     name: 'Yango',
+    logo: yangoLogo,
     url: 'https://yango.go.link/?adj_adgroup=text_links&adj_campaign=PK-EN-SITE&adj_creative=en_pk_rider&adj_t=1i6mrpjj_1il5syhp',
     fallback: [{ label: 'Yango website', url: 'https://yango.com/en_pk/rider/' }]
   }
@@ -34,8 +37,7 @@ const errorMessage = (error, fallback) => error.response?.data?.msg || fallback;
 const rideStatus = {
   searching: 'Waiting for a volunteer',
   offered: 'Offer awaiting approval',
-  confirmed: 'Ride confirmed',
-  unavailable: 'No ride available'
+  confirmed: 'Ride confirmed'
 };
 
 function RideOptions({ onCommunityRide, hasOpenRequest }) {
@@ -43,7 +45,10 @@ function RideOptions({ onCommunityRide, hasOpenRequest }) {
     <div className="grid gap-3 sm:grid-cols-3">
       {providers.map((provider) => (
         <section key={provider.name} className="rounded-2xl border border-gray-200 bg-white p-4">
-          <h2 className="mb-3 font-bold text-gray-900">{provider.name}</h2>
+          <h2 className="mb-3 flex items-center gap-3 font-bold text-gray-900">
+            <img src={provider.logo} alt="" width={40} height={40} className="shrink-0 rounded-lg" />
+            {provider.name}
+          </h2>
           <a href={provider.url} className="inline-flex items-center gap-2 font-semibold text-brand-primary underline">
             Open {provider.name} <ExternalLink size={15} aria-hidden="true" />
           </a>
@@ -216,7 +221,13 @@ export default function CommunityRidesPage({ role }) {
     };
   }, [refresh, role]);
 
-  const hasOpenRequest = rides.some((ride) => ['searching', 'offered'].includes(ride.status));
+  const openRides = rides.filter((ride) => ride.status === 'searching' || ride.status === 'offered');
+  const bookedRides = rides.filter((ride) => ride.status === 'confirmed');
+  const hasOpenRequest = openRides.length > 0;
+  const rideGroups = [
+    { title: isSenior ? 'Current Ride Request' : 'Ride Requests', rides: openRides },
+    { title: 'Booked Rides', rides: bookedRides }
+  ];
   if (!['elder', 'volunteer'].includes(role)) return null;
 
   return (
@@ -245,13 +256,18 @@ export default function CommunityRidesPage({ role }) {
             )}
           </>
         ) : <TransportVolunteerForm onSettingsChanged={refresh} />}
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold text-gray-900">{isSenior ? 'Your Community Rides' : 'Ride Requests'}</h2>
-          <ToastMessage variant="error">{error}</ToastMessage>
-          {loading && <LoadingState message="Loading ride requests..." />}
-          {!loading && !error && rides.length === 0 && <EmptyState title="No ride requests yet" />}
-          {rides.map((ride) => <RideCard key={ride._id} ride={ride} isSenior={isSenior} refresh={refresh} selected={selectedRide === ride._id} />)}
-        </section>
+        <ToastMessage variant="error">{error}</ToastMessage>
+        {loading && <LoadingState message="Loading ride requests..." />}
+        {(hasOpenRequest || bookedRides.length > 0) && (
+          <div className="space-y-3">
+            {rideGroups.flatMap(({ title, rides: groupRides }) => groupRides.length ? [
+              <h2 key={title} className="text-lg font-bold text-gray-900">{title}</h2>,
+              ...groupRides.map((ride) => (
+                <RideCard key={ride._id} ride={ride} isSenior={isSenior} refresh={refresh} selected={selectedRide === ride._id} />
+              ))
+            ] : [])}
+          </div>
+        )}
       </div>
     </FeaturePage>
   );

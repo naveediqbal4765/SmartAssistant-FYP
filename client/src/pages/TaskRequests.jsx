@@ -458,9 +458,9 @@ function TaskCard({
             </>
           )}
           {mode === 'senior-history' && (
-            <Button size="sm" variant="ghost" disabled={actionLoading === task._id} onClick={() => onHideHistory(task)}>
+            <Button size="sm" variant="danger" disabled={actionLoading === task._id} onClick={() => onHideHistory(task)}>
               <Trash2 size={16} />
-              Hide
+              Delete
             </Button>
           )}
           {mode === 'available' && task.status === 'pending' && (
