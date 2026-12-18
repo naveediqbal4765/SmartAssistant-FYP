@@ -4,3 +4,8 @@ dist/
 build/ 
 .DS_Store 
 *.log 
+firmware/wristband/wristband_secrets.h
+
+/sensors.md
+/model explaination.md
+/docs/

@@ -232,14 +232,6 @@ const DeviceSchema = new mongoose.Schema({
 // ── Indexes ──────────────────────────────────────────────────────────
 
 /**
- * 1. Unique index on deviceId (UUID).
- *    Implicit from the `unique: true` schema option, but declared
- *    explicitly here for clarity and to ensure it is created even
- *    if `autoIndex` is deferred.
- */
-DeviceSchema.index({ deviceId: 1 }, { unique: true });
-
-/**
  * 2. Unique multikey index on ownershipReservationIds.
  *
  *    This is the primary ownership-slot constraint. MongoDB creates

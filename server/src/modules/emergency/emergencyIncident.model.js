@@ -13,7 +13,7 @@ const EmergencyIncidentSchema = new mongoose.Schema({
   },
   source: {
     type: String,
-    enum: ['manual', 'motion'],
+    enum: ['manual', 'motion', 'biometric'],
     default: 'manual'
   },
   message: {

@@ -1,13 +1,11 @@
 const { createLiveFallTest } = require('./live-test');
 
 let liveTest;
-let seniorId;
 
 function startWristbandUsb() {
   const path = process.env.WRISTBAND_SERIAL_PORT?.trim();
-  seniorId = process.env.WRISTBAND_SENIOR_ID?.trim();
   if (!path) return;
-  if (!seniorId) {
+  if (!process.env.WRISTBAND_SENIOR_ID?.trim()) {
     console.warn('[Wristband] Set WRISTBAND_SENIOR_ID to enable the USB demo');
     return;
   }
@@ -50,22 +48,4 @@ function startWristbandUsb() {
   connect();
 }
 
-function canUseDemo(user) {
-  return liveTest && user.role === 'elder' && String(user._id) === seniorId;
-}
-
-function getWristbandStatus(req, res) {
-  res.set('Cache-Control', 'no-store');
-  return res.json(canUseDemo(req.user) ? liveTest.status() : { enabled: false });
-}
-
-function cancelWristbandTest(req, res) {
-  if (!canUseDemo(req.user)) return res.sendStatus(403);
-  const incidentId = req.body?.incidentId;
-  if (!Number.isSafeInteger(incidentId) || incidentId < 1) {
-    return res.status(400).json({ msg: 'A valid incident ID is required' });
-  }
-  return res.json(liveTest.cancel(incidentId));
-}
-
-module.exports = { startWristbandUsb, getWristbandStatus, cancelWristbandTest };
+module.exports = { startWristbandUsb, getUsbDetector: () => liveTest };

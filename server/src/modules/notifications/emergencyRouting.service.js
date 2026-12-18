@@ -54,13 +54,24 @@ const findAllLocatedVolunteers = () =>
     'location.coordinates': { $ne: [0, 0] }
   }).select('name email phone role location');
 
-const getNearbyVolunteerTargets = async (location, allowUnboundedFallback) => {
+const getNearbyVolunteerTargets = async (location, withinFiveKmOnly) => {
   if (!location) {
-    return { radiusMeters: null, volunteers: allowUnboundedFallback ? await findAllLocatedVolunteers() : [] };
+    return { radiusMeters: null, volunteers: withinFiveKmOnly ? [] : await findAllLocatedVolunteers() };
+  }
+
+  if (withinFiveKmOnly) {
+    const radiusMeters = locationService.FIVE_KM_METERS;
+    try {
+      const volunteers = await locationService.findNearbyVolunteers(location.lat, location.lng, radiusMeters);
+      return { radiusMeters, volunteers };
+    } catch (error) {
+      console.error('[Emergency] Automatic SOS volunteer lookup failed:', error.message);
+      return { radiusMeters, volunteers: [] };
+    }
   }
 
   const nearby = await locationService.findNearbyVolunteersWithFallback(location.lat, location.lng);
-  if (nearby.volunteers.length || !allowUnboundedFallback) {
+  if (nearby.volunteers.length) {
     return nearby;
   }
 
@@ -130,9 +141,9 @@ const createEmergencyNotification = async (payload = {}) => {
   }
 
   const location = normalizeAlertLocation(payload.location || {});
-  const allowUnboundedFallback = type !== 'EMERGENCY' || source !== 'motion';
+  const withinFiveKmOnly = type === 'EMERGENCY' && (source === 'motion' || source === 'biometric');
   const [nearbyResult, caregivers, senior] = await Promise.all([
-    getNearbyVolunteerTargets(location, allowUnboundedFallback),
+    getNearbyVolunteerTargets(location, withinFiveKmOnly),
     getSeniorCaregivers(seniorId),
     getSeniorSummary(seniorId)
   ]);

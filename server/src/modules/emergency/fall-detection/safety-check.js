@@ -71,4 +71,4 @@ function createSafetyCheck(predict, { windowSamples, hopSamples }) {
   };
 }
 
-module.exports = { createSafetyCheck, isStill, COUNTDOWN_MS };
+module.exports = { createSafetyCheck, isStill, MAX_SAMPLE_GAP_MS, COUNTDOWN_MS };

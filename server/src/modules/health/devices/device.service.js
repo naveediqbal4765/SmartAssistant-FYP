@@ -174,12 +174,14 @@ const authenticateDevice = async (payload) => {
   const { deviceId, deviceSecret, firmwareVersion } = payload || {};
 
   // ── Input Validation (outside lock — no DB access) ───────────────
-  if (!deviceId || !deviceSecret) {
+  if (typeof deviceId !== 'string' || !/^[0-9a-f-]{36}$/.test(deviceId) ||
+      typeof deviceSecret !== 'string' || !/^[0-9a-f]{64}$/.test(deviceSecret) ||
+      (firmwareVersion !== undefined && (typeof firmwareVersion !== 'string' || firmwareVersion.length > 64))) {
     return {
       status: 400,
       body: {
         success: false,
-        msg: 'Device ID and device secret are required'
+        msg: 'Valid device credentials are required'
       }
     };
   }

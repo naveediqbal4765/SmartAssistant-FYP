@@ -1,6 +1,8 @@
 import axios from 'axios';
 
 const API_BASE_URL = 'http://localhost:5000/api/emergency';
+// The local ESP32 and the wristband dashboard need the same IPv4 backend.
+const WRISTBAND_API_URL = 'http://127.0.0.1:5000/api/emergency/wristband';
 
 const authHeaders = () => ({
   Authorization: `Bearer ${localStorage.getItem('token') || ''}`
@@ -19,12 +21,17 @@ export const fetchEmergencyReplay = async (scenario, signal) => {
 };
 
 export const fetchWristbandStatus = async (signal) => {
-  const response = await axios.get(`${API_BASE_URL}/wristband`, { headers: authHeaders(), signal });
+  const response = await axios.get(WRISTBAND_API_URL, { headers: authHeaders(), signal });
   return response.data;
 };
 
 export const cancelWristbandTest = async (incidentId) => {
-  const response = await axios.post(`${API_BASE_URL}/wristband/cancel`, { incidentId }, { headers: authHeaders() });
+  const response = await axios.post(`${WRISTBAND_API_URL}/cancel`, { incidentId }, { headers: authHeaders() });
+  return response.data;
+};
+
+export const respondToWristbandCheckIn = async (id, action) => {
+  const response = await axios.post(`${WRISTBAND_API_URL}/check-in`, { id, action }, { headers: authHeaders() });
   return response.data;
 };
 
