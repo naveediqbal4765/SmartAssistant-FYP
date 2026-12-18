@@ -1,4 +1,5 @@
-import useVitalsSource from '../hooks/useVitalsSource';
+import getWristbandReadingStatus from '../getWristbandReadingStatus';
+import useWristbandTelemetry from '../hooks/useWristbandTelemetry';
 import VitalsCard from './VitalsCard';
 
 const formatTimestamp = (timestamp) => {
@@ -11,69 +12,56 @@ const formatTimestamp = (timestamp) => {
 };
 
 export default function IoTDashboard({ targetSeniorId = '' }) {
-  const { vitalsSnapshot, connected, statusLabel } = useVitalsSource(targetSeniorId);
-  const vitals = vitalsSnapshot?.vitals;
+  const { readings, connected, statusLabel } = useWristbandTelemetry(targetSeniorId);
+  const acceleration = readings?.acceleration;
+  const heartRate = readings?.heartRate;
+  const oxygenLevel = readings?.oxygenLevel;
+  const status = getWristbandReadingStatus(readings);
+  const thumbPrompt = connected ? 'Place your thumb on the sensor and hold still.' : '';
+  const oxygenPrompt = heartRate == null ? thumbPrompt : 'Waiting for an oxygen reading';
 
   return (
-    <div className="space-y-6">
-      <div className="motion-card rounded-2xl border border-gray-200 bg-white p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-brand-primary">Live IoT Telemetry</h2>
-            <p className="mt-1 text-gray-700">
-              Swap-safe vitals stream using the unified vitals source abstraction.
-            </p>
-          </div>
-          <div className={`rounded-full px-4 py-2 text-sm font-bold ${
-            connected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-          }`}>
-            {statusLabel}
-          </div>
+    <div className="space-y-3">
+      <div className="motion-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-3">
+        <div>
+          <h2 className="text-lg font-bold text-brand-primary">Live Wristband Readings</h2>
+          <p className="text-xs text-gray-600">Last update {formatTimestamp(readings?.updatedAt)}</p>
         </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-3 text-sm text-gray-700 sm:grid-cols-3">
-          <p><span className="font-semibold text-brand-primary">Device:</span> {vitalsSnapshot?.deviceId || 'N/A'}</p>
-          <p><span className="font-semibold text-brand-primary">Senior:</span> {vitalsSnapshot?.seniorId || 'N/A'}</p>
-          <p><span className="font-semibold text-brand-primary">Updated:</span> {formatTimestamp(vitalsSnapshot?.timestamp)}</p>
+        <div className={`rounded-full px-3 py-1 text-xs font-semibold ${
+          connected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+        }`}>
+          {statusLabel}
         </div>
       </div>
 
-      {vitals ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <VitalsCard
-            label="Heart Rate"
-            value={vitals.heartRate}
-            unit="bpm"
-            helperText="Simulated live pulse reading"
-            tone="rose"
-          />
-          <VitalsCard
-            label="Blood Pressure"
-            value={`${vitals.bloodPressure.systolic}/${vitals.bloodPressure.diastolic}`}
-            unit="mmHg"
-            helperText="Simulated systolic and diastolic pressure"
-            tone="blue"
-          />
-          <VitalsCard
-            label="Oxygen Level"
-            value={vitals.oxygenLevel}
-            unit="%"
-            helperText="Simulated blood oxygen saturation"
-            tone="green"
-          />
-          <VitalsCard
-            label="Activity Status"
-            value={vitals.activityStatus}
-            unit=""
-            helperText="Latest senior activity signal"
-            tone="amber"
-          />
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
+        <VitalsCard
+          label="Heart Rate"
+          value={heartRate == null ? '—' : Math.round(heartRate)}
+          unit={heartRate == null ? '' : 'bpm'}
+          helperText={heartRate == null ? thumbPrompt : 'Thumb pulse reading'}
+          tone="rose"
+        />
+        <VitalsCard
+          label="Oxygen Level (SpO₂)"
+          value={oxygenLevel ?? '—'}
+          unit={oxygenLevel == null ? '' : '%'}
+          helperText={oxygenLevel == null ? oxygenPrompt : 'Thumb oxygen reading'}
+          tone="green"
+        />
+        <VitalsCard
+          label="Wrist Motion"
+          value={acceleration?.magnitude.toFixed(2) ?? '—'}
+          unit={acceleration ? 'g' : ''}
+          helperText={acceleration
+            ? `X ${acceleration.x.toFixed(2)} g · Y ${acceleration.y.toFixed(2)} g · Z ${acceleration.z.toFixed(2)} g`
+            : ''}
+          tone="blue"
+        />
+        <div role="status" className="grid">
+          <VitalsCard label="Reading Status" value={status.label} helperText={status.detail} tone={status.tone} />
         </div>
-      ) : (
-        <div className="motion-card rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
-          Waiting for vitals data...
-        </div>
-      )}
+      </div>
     </div>
   );
 }

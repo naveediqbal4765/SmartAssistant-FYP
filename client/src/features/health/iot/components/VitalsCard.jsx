@@ -7,13 +7,13 @@ export default function VitalsCard({ label, value, unit = '', helperText = '', t
   };
 
   return (
-    <div className={`motion-card rounded-2xl border p-5 ${toneClasses[tone] || toneClasses.green}`}>
-      <p className="text-sm font-semibold uppercase tracking-wide opacity-80">{label}</p>
-      <div className="mt-3 flex items-end gap-2">
-        <span className="text-4xl font-black text-brand-primary">{value}</span>
-        {unit && <span className="mb-1 text-lg font-bold text-gray-700">{unit}</span>}
+    <div className={`motion-card min-w-0 rounded-xl border p-3 ${toneClasses[tone] || toneClasses.green}`}>
+      <p className="text-xs font-semibold uppercase leading-tight tracking-wide">{label}</p>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-1">
+        <span className="text-2xl font-bold leading-tight text-brand-primary">{value}</span>
+        {unit && <span className="text-xs font-semibold text-gray-700">{unit}</span>}
       </div>
-      {helperText && <p className="mt-3 text-sm font-medium text-gray-700">{helperText}</p>}
+      {helperText && <p className="mt-1 text-xs leading-snug text-gray-700">{helperText}</p>}
     </div>
   );
 }

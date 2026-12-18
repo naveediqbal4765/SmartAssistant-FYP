@@ -30,6 +30,9 @@ const provisionDevice = async (req, res) => {
 const authenticateDevice = async (req, res) => {
   try {
     const result = await deviceService.authenticateDevice(req.body);
+    if (result.status === 200 && req.get('Accept') === 'text/plain') {
+      return res.type('text/plain').send(result.body.session.sessionId);
+    }
     return res.status(result.status).json(result.body);
   } catch (err) {
     console.error('Device Authentication Error:', err);

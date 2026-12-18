@@ -5,8 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import CallReminderPanel from '../../components/CallReminderPanel';
 import EmojiIcon from '../../components/ui/EmojiIcon';
 import { getChatSocket } from '../../features/communication/chat/services/socket';
+import WristbandAlertCard from '../../features/emergency/WristbandAlertCard';
 import { fetchAppointments } from '../../features/health/appointments/appointmentApi';
-import useVitalsSource from '../../features/health/iot/hooks/useVitalsSource';
+import getWristbandReadingStatus from '../../features/health/iot/getWristbandReadingStatus';
+import useWristbandTelemetry from '../../features/health/iot/hooks/useWristbandTelemetry';
 import { fetchMedications } from '../../features/health/medications/medicationApi';
 import LocationStatusCard from '../../features/location/LocationStatusCard';
 import NearbyVolunteers from '../../features/location/NearbyVolunteers';
@@ -183,47 +185,33 @@ const getUpcomingMedications = (medications = []) => (
     .slice(0, 4)
 );
 
-const getReadinessStatus = ({ vitals, hasLocation }) => {
-  if (!vitals) {
+const getReadinessStatus = ({ connected, hasLocation }) => {
+  if (!connected) {
     return {
-      label: 'Warning',
+      label: 'Waiting for wristband data',
       tone: 'warning',
-      detail: 'Waiting for latest telemetry snapshot.'
-    };
-  }
-
-  if (
-    vitals.heartRate >= 100
-    || vitals.heartRate <= 55
-    || vitals.oxygenLevel < 95
-    || vitals.temperature >= 37.5
-  ) {
-    return {
-      label: 'Critical',
-      tone: 'critical',
-      detail: 'Vitals need attention. Review the latest health signal.'
+      detail: 'Check that the wristband is powered and connected.'
     };
   }
 
   if (hasLocation === false) {
     return {
-      label: 'Warning',
+      label: 'Location needed',
       tone: 'warning',
-      detail: 'Vitals are stable, but location readiness needs an update.'
+      detail: 'Wristband readings are live. Update the senior’s location for emergency routing.'
     };
   }
 
   return {
-    label: 'Safe',
+    label: 'Wristband connected',
     tone: 'safe',
-    detail: 'Latest vitals are in the expected range.'
+    detail: 'Receiving live wristband readings.'
   };
 };
 
 const readinessToneClasses = {
   safe: 'border-green-200 bg-green-50 text-green-800',
-  warning: 'border-yellow-200 bg-yellow-50 text-yellow-800',
-  critical: 'border-red-200 bg-red-50 text-red-800'
+  warning: 'border-yellow-200 bg-yellow-50 text-yellow-800'
 };
 
 const taskStatusConfig = {
@@ -258,15 +246,18 @@ const getRecentTasks = (tasks = []) => (
 
 function TelemetryReadinessCard({
   title = 'Live Health Telemetry',
-  description = 'Latest available senior vitals and emergency readiness status.',
+  description = 'Latest wristband readings and emergency readiness.',
   targetSeniorId = '',
   location = undefined
 }) {
   const navigate = useNavigate();
-  const { vitalsSnapshot, connected, statusLabel } = useVitalsSource(targetSeniorId);
-  const vitals = vitalsSnapshot?.vitals;
+  const { readings, connected } = useWristbandTelemetry(targetSeniorId);
+  const heartRate = readings?.heartRate;
+  const oxygenLevel = readings?.oxygenLevel;
+  const acceleration = readings?.acceleration;
+  const status = getWristbandReadingStatus(readings);
   const hasLocation = location === undefined ? undefined : hasUsableLocation(location);
-  const readiness = getReadinessStatus({ vitals, hasLocation });
+  const readiness = getReadinessStatus({ connected, hasLocation });
 
   return (
     <div
@@ -279,7 +270,7 @@ function TelemetryReadinessCard({
           navigate('/health/telemetry');
         }
       }}
-      className="motion-card cursor-pointer rounded-2xl border border-gray-200 bg-white/90 p-5"
+      className="motion-card cursor-pointer rounded-2xl border border-gray-200 bg-white/90 p-4"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -293,32 +284,43 @@ function TelemetryReadinessCard({
 
       <p className="mt-3 text-sm font-medium text-gray-700">{readiness.detail}</p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl bg-rose-50 p-3">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="min-w-0 rounded-xl bg-rose-50 p-2.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-rose-700">Heart Rate</p>
-          <p className="mt-1 text-xl font-bold text-gray-900">{vitals?.heartRate ?? '--'} <span className="text-sm font-semibold text-gray-500">bpm</span></p>
-        </div>
-        <div className="rounded-xl bg-blue-50 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Blood Pressure</p>
           <p className="mt-1 text-xl font-bold text-gray-900">
-            {vitals ? `${vitals.bloodPressure.systolic}/${vitals.bloodPressure.diastolic}` : '--'}
+            {heartRate == null ? '—' : Math.round(heartRate)}
+            {heartRate != null && <span className="ml-1 text-sm font-semibold text-gray-500">bpm</span>}
           </p>
         </div>
-        <div className="rounded-xl bg-green-50 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Oxygen</p>
-          <p className="mt-1 text-xl font-bold text-gray-900">{vitals?.oxygenLevel ?? '--'} <span className="text-sm font-semibold text-gray-500">%</span></p>
+        <div className="min-w-0 rounded-xl bg-green-50 p-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Oxygen (SpO₂)</p>
+          <p className="mt-1 text-xl font-bold text-gray-900">
+            {oxygenLevel ?? '—'}
+            {oxygenLevel != null && <span className="ml-1 text-sm font-semibold text-gray-500">%</span>}
+          </p>
         </div>
-        <div className="rounded-xl bg-amber-50 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Activity</p>
-          <p className="mt-1 text-lg font-bold text-gray-900">{vitals?.activityStatus || 'Waiting'}</p>
+        <div className="min-w-0 rounded-xl bg-blue-50 p-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Wrist Motion</p>
+          <p className="mt-1 text-xl font-bold text-gray-900">
+            {acceleration?.magnitude.toFixed(2) ?? '—'}
+            {acceleration && <span className="ml-1 text-sm font-semibold text-gray-500">g</span>}
+          </p>
+        </div>
+        <div
+          role="status"
+          className={`min-w-0 rounded-xl p-2.5 ${status.tone === 'green' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide">Reading Status</p>
+          <p className="mt-1 text-xl font-bold text-gray-900">{status.label}</p>
         </div>
       </div>
+      {status.label === 'Warning' && <p className="mt-2 text-xs font-medium text-amber-700">{status.detail}</p>}
+      {connected && heartRate == null && (
+        <p className="mt-3 text-sm text-gray-600">Place your thumb on the sensor for heart rate and oxygen readings.</p>
+      )}
 
-      <div className="mt-4 flex flex-col gap-2 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
-        <span className={`font-semibold ${connected ? 'text-green-700' : 'text-yellow-700'}`}>
-          {statusLabel}
-        </span>
-        <span>Last health update: {formatTimestamp(vitalsSnapshot?.timestamp)}</span>
+      <div className="mt-3 flex flex-col gap-2 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
+        <span>Last wristband update: {formatTimestamp(readings?.updatedAt)}</span>
         <span className="inline-flex items-center gap-1 font-semibold text-brand-primary">
           View Details
           <ChevronRight size={16} />
@@ -335,9 +337,10 @@ function SeniorReadinessPanel() {
       description="Keep your location current and monitor nearby volunteer coverage for emergency routing."
     >
       <div className="space-y-5">
+        <WristbandAlertCard />
         <TelemetryReadinessCard
           title="Live Health Telemetry"
-          description="Your latest vitals and emergency readiness status."
+          description="Your latest wristband readings and emergency readiness."
         />
         <NearbyVolunteers mapView syncOwnLocation />
       </div>
@@ -861,7 +864,7 @@ function CaregiverAlertCenter({ linkedSenior }) {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <TelemetryReadinessCard
             title={`${linkedSenior.name || 'Senior'} Health Telemetry`}
-            description="Latest senior vitals, health status, and emergency readiness."
+            description="Latest wristband readings and location readiness."
             targetSeniorId={linkedSenior._id || linkedSenior.id}
             location={linkedSenior.location || null}
           />
