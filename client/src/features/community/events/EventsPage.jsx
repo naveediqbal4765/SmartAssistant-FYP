@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { Calendar, MapPin, Users, Video } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -5,7 +6,6 @@ import FeaturePage from '../../../components/ui/FeaturePage';
 import Button from '../../../components/ui/Button';
 import LoadingState from '../../../components/ui/LoadingState';
 import EmptyState from '../../../components/ui/EmptyState';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import CreateEventModal, { CATEGORY_LABELS } from './CreateEventModal';
 import {
   cancelEventRsvp,
@@ -88,7 +88,7 @@ export default function EventsPage() {
       onBack={() => navigate('/community')}
       actions={<Button onClick={() => setCreateOpen(true)}>+ Create Event</Button>}
     >
-      <StatusAlert variant="error">{error}</StatusAlert>
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       <div className="mb-5">
         <select

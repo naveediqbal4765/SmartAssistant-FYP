@@ -8,6 +8,7 @@ import {
   markNotificationAsRead
 } from './notificationApi';
 import { NOTIFICATION_CONSUMED_EVENT } from './notificationConsumption';
+import { getTravelNotificationLink } from '../../reminders/travelReminderLinks';
 
 const mergeNotifications = (current, incoming) => {
   const byId = new Map();
@@ -38,7 +39,8 @@ const contextMatchesNotification = (notification, context = {}) => {
 };
 
 const isReminderNotification = (notification) => (
-  notification?.type === 'system' && notification?.entityType === 'call_reminder'
+  notification?.type === 'system'
+    && (notification.entityType === 'call_reminder' || Boolean(getTravelNotificationLink(notification)))
 );
 
 export default function useNotifications() {

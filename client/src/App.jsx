@@ -26,6 +26,8 @@ import ExerciseLibraryPage from './features/wellness-rehab/pages/ExerciseLibrary
 import ActiveSessionPage from './features/wellness-rehab/pages/ActiveSessionPage';
 import NutritionPage from './features/wellness-rehab/pages/NutritionPage';
 import TravelAssistance from './features/travel/TravelAssistance';
+import JourneyTrackingProvider from './features/travel/JourneyTrackingProvider';
+import CommunityRidesPage from './features/travel/CommunityRidesPage';
 import CaregiverJourneyTracker from './features/travel/CaregiverJourneyTracker';
 import CommunityHub from './features/community/CommunityHub';
 import ForumsPage from './features/community/forums/ForumsPage';
@@ -56,6 +58,7 @@ import ActionableEmergencyNotifications from './features/emergency/ActionableEme
 import CaregiverEmergencyNotifications from './features/emergency/CaregiverEmergencyNotifications';
 import AppShell from './components/layout/AppShell';
 import { GlobalDialogProvider } from './components/ui/GlobalDialogProvider';
+import ToastProvider from './components/ui/ToastProvider';
 
 function ScrollToTopOnRouteChange() {
   const location = useLocation();
@@ -91,8 +94,8 @@ function AuthenticatedGlobalOverlays({ userRole }) {
     <>
       <GlobalSeniorReminderPopups
         enabled={isSenior}
-        callReminderPopups={notificationState.reminderPopups}
-        onDismissCallReminder={notificationState.markRead}
+        scheduledReminderPopups={notificationState.reminderPopups}
+        onDismissScheduledReminder={notificationState.markRead}
       />
       <ActionableTaskNotifications notificationState={notificationState} />
       <AutoNotificationConsumer notificationState={notificationState} />
@@ -519,7 +522,16 @@ function App() {
             path="/travel"
             element={
               <PrivateRoute>
-                <TravelAssistance />
+                <TravelAssistance canRequestCompanion={userRole === 'elder'} />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/rides"
+            element={
+              <PrivateRoute>
+                <CommunityRidesPage role={userRole} />
               </PrivateRoute>
             }
           />
@@ -608,21 +620,25 @@ function App() {
 
   return (
     <Router>
-      <GlobalDialogProvider>
-        <ScrollToTopOnRouteChange />
-        <div className="min-h-screen bg-slate-50">
-          {shouldUseAuthenticatedProviders ? (
-            <NotificationProvider>
-              <AdaptiveAssistanceProvider enabled={isAuthenticated} role={userRole}>
-                {appRoutes}
-                {isAuthenticated && <AuthenticatedGlobalOverlays userRole={userRole} />}
-              </AdaptiveAssistanceProvider>
-            </NotificationProvider>
-          ) : (
-            appRoutes
-          )}
-        </div>
-      </GlobalDialogProvider>
+      <ToastProvider>
+        <GlobalDialogProvider>
+          <ScrollToTopOnRouteChange />
+          <div className={`min-h-screen bg-slate-50 ${isAuthenticated && ['elder', 'senior'].includes(userRole) ? 'senior-sos-layout' : ''}`}>
+            {shouldUseAuthenticatedProviders ? (
+              <NotificationProvider>
+                <AdaptiveAssistanceProvider enabled={isAuthenticated} role={userRole}>
+                  <JourneyTrackingProvider enabled={isAuthenticated && userRole === 'elder'}>
+                    {appRoutes}
+                    {isAuthenticated && <AuthenticatedGlobalOverlays userRole={userRole} />}
+                  </JourneyTrackingProvider>
+                </AdaptiveAssistanceProvider>
+              </NotificationProvider>
+            ) : (
+              appRoutes
+            )}
+          </div>
+        </GlobalDialogProvider>
+      </ToastProvider>
     </Router>
   );
 }

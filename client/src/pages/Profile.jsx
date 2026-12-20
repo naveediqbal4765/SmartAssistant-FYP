@@ -1,3 +1,5 @@
+import ToastMessage from '../components/ui/ToastMessage';
+import EmojiIcon from "../components/ui/EmojiIcon";
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Save, User, Phone, FileText, Trash2, LogOut, Shield, Activity, Users, Link2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -7,7 +9,6 @@ import NearbyVolunteers from '../features/location/NearbyVolunteers';
 import FeaturePage from '../components/ui/FeaturePage';
 import FeatureCard from '../components/ui/FeatureCard';
 import LoadingState from '../components/ui/LoadingState';
-import StatusAlert from '../components/ui/StatusAlert';
 import { useDialog } from '../components/ui/GlobalDialogProvider';
 
 export default function Profile() {
@@ -210,7 +211,7 @@ export default function Profile() {
         };
         localStorage.setItem('user', JSON.stringify(updatedUser));
         
-        setSuccess('✅ Profile saved successfully!');
+        setSuccess('Profile saved successfully!');
         
         setTimeout(() => {
           fetchUserData();
@@ -261,7 +262,7 @@ export default function Profile() {
       if (response.data.success) {
         setEmergencyContacts([...emergencyContacts, response.data.contact]);
         setNewContact({ name: '', phone: '', relation: '' });
-        setSuccess('✅ Emergency contact added!');
+        setSuccess('Emergency contact added!');
         setTimeout(() => setSuccess(''), 3000);
       }
     } catch (err) {
@@ -292,7 +293,7 @@ export default function Profile() {
       });
 
       setEmergencyContacts(emergencyContacts.filter(c => c._id !== id));
-      setSuccess('✅ Contact removed!');
+      setSuccess('Contact removed!');
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
       console.error('Delete error:', err);
@@ -419,7 +420,8 @@ export default function Profile() {
     }
     
     if (!finalConfirm || finalConfirm.toUpperCase() !== 'DELETE') {
-      await dialog.showAlert({
+      dialog.showAlert({
+        variant: 'warning',
         title: 'Account deletion cancelled',
         message: 'You must type "DELETE" to confirm.'
       });
@@ -443,15 +445,16 @@ export default function Profile() {
       
       if (response.data.success) {
         localStorage.clear();
-        await dialog.showAlert({
+        dialog.showAlert({
+          variant: 'success',
           title: 'Account deleted',
           message: 'Your account has been permanently deleted.\n\nThank you for using Smart Assistant.\nWe are sad to see you go!'
         });
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 100);
+        window.dispatchEvent(new StorageEvent('storage', { key: 'token' }));
+        navigate('/login', { replace: true });
       } else {
-        await dialog.showAlert({
+        dialog.showAlert({
+          variant: 'error',
           title: 'Failed to delete account',
           message: response.data.msg || 'Failed to delete account.'
         });
@@ -459,13 +462,12 @@ export default function Profile() {
     } catch (err) {
       console.error('Delete account error:', err);
       localStorage.clear();
-      await dialog.showAlert({
+      dialog.showAlert({
         title: 'Logged out',
         message: 'Your account has been logged out.'
       });
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 100);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'token' }));
+      navigate('/login', { replace: true });
     }
   };
 
@@ -505,8 +507,8 @@ export default function Profile() {
       onBack={() => navigate('/dashboard')}
       maxWidth="max-w-5xl"
     >
-        <StatusAlert variant="error">{error}</StatusAlert>
-        <StatusAlert variant="success">{success}</StatusAlert>
+        <ToastMessage variant="error">{error}</ToastMessage>
+        <ToastMessage variant="success">{success}</ToastMessage>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Personal Information */}
@@ -600,7 +602,7 @@ export default function Profile() {
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <p className="font-semibold text-lg">{contact.name}</p>
-                        <p className="text-gray-700">📞 {contact.phone}</p>
+                        <p className="text-gray-700"><EmojiIcon emoji="📞" size={17} /> {contact.phone}</p>
                         <p className="text-sm text-gray-500">
                           {contact.relation} • Priority {contact.priority || 1}
                         </p>
@@ -618,7 +620,7 @@ export default function Profile() {
             </div>
 
             <h3 className="text-xl font-medium mb-4 flex items-center gap-2">
-              ➕ Add New Emergency Contact
+              <EmojiIcon emoji="➕" /> Add New Emergency Contact
             </h3>
             
             <div className="space-y-4">
@@ -697,7 +699,7 @@ export default function Profile() {
                     <div>
                       <p className="font-semibold text-lg text-gray-900">{linkedSenior.name}</p>
                       <p className="text-gray-700">{linkedSenior.email}</p>
-                      {linkedSenior.phone && <p className="text-gray-700">📞 {linkedSenior.phone}</p>}
+                      {linkedSenior.phone && <p className="text-gray-700"><EmojiIcon emoji="📞" size={17} /> {linkedSenior.phone}</p>}
                     </div>
                     <span className="shrink-0 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700 transition group-hover:bg-green-200">
                       View
@@ -775,7 +777,7 @@ export default function Profile() {
                           <div>
                             <p className="font-semibold">{c.name}</p>
                             <p className="text-gray-700 text-sm">{c.email}</p>
-                            {c.phone && <p className="text-gray-700 text-sm">📞 {c.phone}</p>}
+                            {c.phone && <p className="text-gray-700 text-sm"><EmojiIcon emoji="📞" size={17} /> {c.phone}</p>}
                           </div>
                           <button
                             type="button"
@@ -832,13 +834,13 @@ export default function Profile() {
             <FileText size={32} className="text-indigo-600" /> Digital Health Vault
           </h2>
           <p className="text-gray-700 mb-6 text-lg">
-            📄 Store your medical reports, prescriptions, and ID cards securely.
+            Store your medical reports, prescriptions, and ID cards securely.
           </p>
           <button 
             onClick={openHealthVault}
             className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-semibold transition"
           >
-            📄 Go to Digital Health Vault
+            <EmojiIcon emoji="📄" /> Go to Digital Health Vault
           </button>
         </FeatureCard>}
 
@@ -846,7 +848,7 @@ export default function Profile() {
         {!isLinkedSeniorView && <FeatureCard variant="danger" className="mt-8 p-6 sm:p-8">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-              <span className="text-red-600 text-2xl">⚠️</span>
+              <EmojiIcon emoji="⚠️" size={28} />
             </div>
             <div>
               <h2 className="text-xl font-bold text-red-700">Danger Zone</h2>
@@ -867,7 +869,7 @@ export default function Profile() {
             onClick={handleDeleteAccount}
             className="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-xl font-semibold transition duration-200 flex items-center gap-2"
           >
-            <span>🗑️</span> Delete My Account
+            <EmojiIcon emoji="🗑️" /> Delete My Account
           </button>
         </FeatureCard>}
     </FeaturePage>

@@ -43,7 +43,7 @@ export default function AppShell({ children, role, onLogout, exiting = false }) 
   return (
     <div className={`min-h-screen bg-brand-surface ${exiting ? 'motion-auth-exit' : 'motion-auth-enter'}`}>
       <AppHeader role={role} onLogout={onLogout} notificationState={notificationState} />
-      <main className={pageMotionClass}>{children}</main>
+      <main className={`app-page-content ${pageMotionClass}`}>{children}</main>
     </div>
   );
 }

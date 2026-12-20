@@ -157,9 +157,25 @@ const createTaskRequest = async (user, payload) => {
     return { status: 400, body: { success: false, msg: 'Title and description are required' } };
   }
 
+  const { mobilityPreference } = payload;
+  if (mobilityPreference !== undefined) {
+    if (!Task.schema.path('mobilityPreference').enumValues.includes(mobilityPreference)) {
+      return { status: 400, body: { success: false, msg: 'Select a valid mobility preference' } };
+    }
+
+    const scheduledTime = new Date(taskPayload.scheduledTime);
+    if (typeof payload.pickupLocation?.address !== 'string'
+      || !payload.pickupLocation.address.trim()
+      || !taskPayload.dropLocation.address
+      || !(scheduledTime.getTime() > Date.now())) {
+      return { status: 400, body: { success: false, msg: 'Pickup, destination, and a future date and time are required' } };
+    }
+  }
+
   const task = new Task({
     userId: user._id,
     ...taskPayload,
+    mobilityPreference,
     status: 'pending',
     stateTimestamps: {
       pendingAt: new Date()

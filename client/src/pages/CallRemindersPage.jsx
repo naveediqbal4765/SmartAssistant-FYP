@@ -7,12 +7,13 @@ export default function CallRemindersPage() {
 
   return (
     <FeaturePage
-      title="Call Reminders"
-      description="Manage your future call alerts in one place."
+      title="Reminders"
+      description="Manage your upcoming call and travel reminders."
       backLabel="Back to Dashboard"
       onBack={() => navigate('/dashboard')}
     >
       <CallReminderPanel />
+      <CallReminderPanel kind="travel" />
     </FeaturePage>
   );
 }

@@ -1,3 +1,4 @@
+import ToastMessage from '../components/ui/ToastMessage';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDialog } from '../components/ui/GlobalDialogProvider';
@@ -43,7 +44,8 @@ const Register = () => {
     console.log("Response from backend:", data);   // ← Add this too
 
     if (response.ok) {
-      await dialog.showAlert({
+      dialog.showAlert({
+        variant: 'success',
         title: 'Registration successful',
         message: data.msg || 'Registration successful!'
       });
@@ -78,7 +80,7 @@ const Register = () => {
           </button>
         </div>
 
-        {error && <div className="bg-red-100 text-red-700 p-3 rounded mb-4">{error}</div>}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <input type="text" name="name" placeholder="Full Name" value={formData.name} onChange={handleChange} required className="w-full px-4 py-3 border rounded-xl transition duration-200 ease-in-out focus:-translate-y-0.5 focus:border-transparent focus:shadow-[0_0_0_3px_rgba(28,56,42,0.18),0_10px_24px_rgba(15,31,23,0.10)] focus:outline-none focus:ring-0" />

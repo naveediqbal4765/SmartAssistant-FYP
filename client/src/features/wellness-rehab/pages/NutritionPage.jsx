@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 // Module: Wellness & Rehabilitation | Phase 2 — Nutrition Tracking
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -5,7 +6,6 @@ import FeatureCard from '../../../components/ui/FeatureCard';
 import FeaturePage from '../../../components/ui/FeaturePage';
 import { useDialog } from '../../../components/ui/GlobalDialogProvider';
 import LoadingState from '../../../components/ui/LoadingState';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import MealSection from '../components/MealSection';
 import NutritionSummaryCard from '../components/NutritionSummaryCard';
 import { clearNutritionLogs, deleteNutritionLog, getNutritionLogs } from '../services/wellnessService';
@@ -97,7 +97,7 @@ export default function NutritionPage() {
       backLabel="Back to Wellness"
       onBack={() => navigate('/wellness')}
     >
-      {error && <StatusAlert variant="error">{error}</StatusAlert>}
+      {error && <ToastMessage variant="error">{error}</ToastMessage>}
 
       {loading ? (
         <LoadingState label="Loading nutrition data..." />

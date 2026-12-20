@@ -20,6 +20,9 @@ import FeaturePage from '../../components/ui/FeaturePage';
 import Button from '../../components/ui/Button';
 import LoadingState from '../../components/ui/LoadingState';
 import EmptyState from '../../components/ui/EmptyState';
+import { useToast } from '../../components/ui/toastContext';
+import { makeAddressPopup } from './mapPopup';
+import { travelSafetyLabels } from './travelSafetyLabels';
 import { useDialog } from '../../components/ui/GlobalDialogProvider';
 import {
   getCaregiverActiveJourney,
@@ -139,7 +142,7 @@ function JourneyMap({ journey }) {
 
     const pickupMarker = L.marker(pickupLatLng, { icon: pickupIcon })
       .addTo(map)
-      .bindPopup(`<strong>Pickup</strong><br/>${journey.pickup?.address || ''}`);
+      .bindPopup(makeAddressPopup('Pickup', journey.pickup?.address));
     layersRef.current.push(pickupMarker);
 
     // Destination marker
@@ -159,7 +162,7 @@ function JourneyMap({ journey }) {
 
     const destMarker = L.marker(destLatLng, { icon: destIcon })
       .addTo(map)
-      .bindPopup(`<strong>Destination</strong><br/>${journey.destination?.address || ''}`);
+      .bindPopup(makeAddressPopup('Destination', journey.destination?.address));
     layersRef.current.push(destMarker);
 
     // Route polyline
@@ -321,8 +324,7 @@ function JourneyCard({ journey, statusVariant, onDelete, isDeleting }) {
     <div className={`motion-interactive group relative overflow-hidden rounded-2xl transition-all duration-200 ease-in-out ${
       isDeleting ? '-translate-x-8 opacity-0' : 'translate-x-0 opacity-100'
     }`}>
-      {/* Delete button revealed behind card on swipe (matches CallHistoryItem) */}
-      {canDelete && (
+      {canDelete && actionOpen && (
         <button
           type="button"
           onClick={(event) => {
@@ -344,7 +346,7 @@ function JourneyCard({ journey, statusVariant, onDelete, isDeleting }) {
         onPointerCancel={canDelete ? () => setSwipeStartX(null) : undefined}
         onClick={canDelete ? handleSelect : undefined}
         className={`relative z-10 rounded-2xl border ${config.borderColor} ${config.bgColor} p-4 ${
-          canDelete ? 'touch-pan-y cursor-pointer transition duration-150 ease-in-out hover:opacity-90' : ''
+          canDelete ? 'touch-pan-y cursor-pointer transition-transform duration-150 ease-in-out' : ''
         } ${canDelete && actionOpen ? '-translate-x-24' : 'translate-x-0'}`}
       >
         <div className="flex items-start justify-between gap-3">
@@ -415,6 +417,7 @@ function JourneyCard({ journey, statusVariant, onDelete, isDeleting }) {
 export default function CaregiverJourneyTracker() {
   const navigate = useNavigate();
   const dialog = useDialog();
+  const notify = useToast();
   const [activeTab, setActiveTab] = useState('active');
 
   // Active journey state
@@ -548,16 +551,16 @@ export default function CaregiverJourneyTracker() {
         await hideJourneyFromHistory(journeyId);
         await wait(280);
         setHistoryJourneys((prev) => prev.filter((j) => j._id !== journeyId));
-        dialog.showAlert({
+        notify({
           title: 'Journey removed',
           message: 'The journey has been hidden from your history.',
           variant: 'success'
         });
       } catch (err) {
-        dialog.showAlert({
+        notify({
           title: 'Could not remove journey',
           message: err?.response?.data?.msg || 'Please try again.',
-          variant: 'danger'
+          variant: 'error'
         });
       } finally {
         setDeletingIds((prev) => {
@@ -585,16 +588,16 @@ export default function CaregiverJourneyTracker() {
       const result = await clearHistory();
       await wait(280);
       setHistoryJourneys([]);
-      dialog.showAlert({
+      notify({
         title: 'History cleared',
         message: result.msg || 'All journeys have been hidden from your history.',
         variant: 'success'
       });
     } catch (err) {
-      dialog.showAlert({
+      notify({
         title: 'Could not clear history',
         message: err?.response?.data?.msg || 'Please try again.',
-        variant: 'danger'
+        variant: 'error'
       });
     } finally {
       setClearingHistory(false);
@@ -672,7 +675,7 @@ export default function CaregiverJourneyTracker() {
           {!activeLoading && !activeError && !journey && (
             <EmptyState
               title="No Active Journey"
-              description="Your linked senior does not have an active journey with location sharing enabled. When they start a journey and enable caregiver location consent, you'll see it here."
+              description="Your linked senior’s live location will appear here when they start a journey and their phone sends its first GPS reading."
             >
               <Button variant="primary" onClick={() => fetchActiveJourney()}>
                 <RefreshCw size={16} />
@@ -710,6 +713,20 @@ export default function CaregiverJourneyTracker() {
                   </div>
                 </div>
               </div>
+
+              {journey.safetyAlerts?.length > 0 && (
+                <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                  <h2 className="font-semibold text-amber-900">Travel safety alerts</h2>
+                  <ul className="mt-2 divide-y divide-amber-200">
+                    {journey.safetyAlerts.map((alert) => (
+                      <li key={alert._id} className="flex flex-wrap justify-between gap-2 py-2 text-sm text-amber-900">
+                        <span>{travelSafetyLabels[alert.type]} · {formatTimeAgo(alert.detectedAt)}</span>
+                        {alert.acknowledgedAt && <span className="font-semibold text-green-800">Senior marked “I’m Okay”</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               {/* Journey Info Cards */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

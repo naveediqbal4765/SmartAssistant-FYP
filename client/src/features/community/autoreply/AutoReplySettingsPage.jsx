@@ -1,10 +1,10 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useEffect, useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FeaturePage from '../../../components/ui/FeaturePage';
 import Button from '../../../components/ui/Button';
 import LoadingState from '../../../components/ui/LoadingState';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import {
   fetchAutoReplySettings,
   fetchReplySuggestions,
@@ -72,8 +72,8 @@ export default function AutoReplySettingsPage() {
       backLabel="Back to Community"
       onBack={() => navigate('/community')}
     >
-      <StatusAlert variant="error">{error}</StatusAlert>
-      {saved && <StatusAlert variant="success">Settings saved.</StatusAlert>}
+      <ToastMessage variant="error">{error}</ToastMessage>
+      {saved && <ToastMessage variant="success">Settings saved.</ToastMessage>}
 
       <div className="space-y-5">
         <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">

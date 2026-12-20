@@ -1,15 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Button from './Button';
+import { useToast } from './toastContext';
 
 const DialogContext = createContext(null);
 
 const defaultLabels = {
-  alert: { confirmText: 'OK' },
   confirm: { confirmText: 'Confirm', cancelText: 'Cancel' },
   prompt: { confirmText: 'Submit', cancelText: 'Cancel' }
 };
 
 export function GlobalDialogProvider({ children }) {
+  const notify = useToast();
   const [dialog, setDialog] = useState(null);
   const dialogRef = useRef(null);
   const firstActionRef = useRef(null);
@@ -37,7 +38,7 @@ export function GlobalDialogProvider({ children }) {
     });
   }), []);
 
-  const showAlert = useCallback((options) => openDialog('alert', options), [openDialog]);
+  const showAlert = useCallback((options) => notify(options), [notify]);
   const showConfirm = useCallback((options) => openDialog('confirm', options), [openDialog]);
   const showPrompt = useCallback((options) => openDialog('prompt', options), [openDialog]);
 
@@ -49,7 +50,7 @@ export function GlobalDialogProvider({ children }) {
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        closeDialog(dialog.type === 'alert' ? true : null);
+        closeDialog(null);
       }
 
       if (event.key === 'Tab') {
@@ -130,11 +131,9 @@ export function GlobalDialogProvider({ children }) {
             )}
 
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              {dialog.type !== 'alert' && (
-                <Button type="button" variant="secondary" onClick={() => closeDialog(null)}>
-                  {dialog.cancelText}
-                </Button>
-              )}
+              <Button type="button" variant="secondary" onClick={() => closeDialog(null)}>
+                {dialog.cancelText}
+              </Button>
               <Button ref={firstActionRef} type="submit" variant={dialog.type === 'confirm' ? 'danger' : 'primary'}>
                 {dialog.confirmText}
               </Button>

@@ -1,3 +1,4 @@
+import ToastMessage from '../../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import ChatBox from '../components/ChatBox';
@@ -12,7 +13,6 @@ import CallScreen from '../../calls/CallScreen';
 import useWebRTC from '../../calls/useWebRTC';
 import { markNotificationAsConsumed } from '../../notifications/notificationConsumption';
 import FeaturePage from '../../../../components/ui/FeaturePage';
-import StatusAlert from '../../../../components/ui/StatusAlert';
 import { fetchMyGroups } from '../../groups/groupApi';
 
 const getCurrentUser = () => {
@@ -937,7 +937,7 @@ export default function ChatPage() {
         backLabel="Back to Care Connect"
         onBack={() => navigate('/communication')}
       >
-        <StatusAlert variant="error">{error}</StatusAlert>
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         <div className="grid grid-cols-1 gap-6 overflow-hidden lg:grid-cols-[360px_1fr] lg:overflow-visible">
           <div className={`[grid-area:1/1] transition-all duration-200 ease-out lg:[grid-area:auto] ${mobileChatOpen && !mobileChatClosing ? 'hidden -translate-x-4 opacity-0 lg:block lg:translate-x-0 lg:opacity-100' : 'block translate-x-0 opacity-100'}`}>

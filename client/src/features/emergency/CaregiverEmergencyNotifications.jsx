@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button';
-import { overlayLayers } from '../../components/ui/overlayLayers';
+import ActionToastStack from '../../components/ui/ActionToastStack';
 import { resolveConversation } from '../communication/chat/services/chatApi';
 import { getChatSocket } from '../communication/chat/services/socket';
 import { fetchCaregiverEmergencies, getEmergencyErrorMessage } from './emergencyApi';
@@ -118,9 +118,7 @@ export default function CaregiverEmergencyNotifications({ notificationState, ena
   };
 
   return (
-    <div
-      className={`fixed left-1/2 top-24 w-[22rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-3 ${overlayLayers.popover}`}
-    >
+    <ActionToastStack>
       {visible.map((incident) => {
         const id = String(incident._id);
         const mapsUrl = getGoogleMapsUrl(incident.location);
@@ -177,6 +175,6 @@ export default function CaregiverEmergencyNotifications({ notificationState, ena
           </div>
         );
       })}
-    </div>
+    </ActionToastStack>
   );
 }

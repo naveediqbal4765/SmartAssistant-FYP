@@ -2,7 +2,7 @@ export default function BrandMark({ subtitle, compact = false }) {
   return (
     <div className="flex items-center gap-3 text-left">
       <img
-        src="/images/logo.png"
+        src="/images/logo.svg"
         alt="Smart Assistant Logo"
         className={`${compact ? 'h-10 w-10' : 'h-11 w-11'} rounded-xl object-contain`}
       />

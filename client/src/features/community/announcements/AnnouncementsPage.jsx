@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { Megaphone, Pin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -5,7 +6,6 @@ import FeaturePage from '../../../components/ui/FeaturePage';
 import Button from '../../../components/ui/Button';
 import LoadingState from '../../../components/ui/LoadingState';
 import EmptyState from '../../../components/ui/EmptyState';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import CreateAnnouncementModal, { AUDIENCE_LABELS, CATEGORY_LABELS } from './CreateAnnouncementModal';
 import {
   createAnnouncement as createAnnouncementApi,
@@ -70,7 +70,7 @@ export default function AnnouncementsPage() {
       onBack={() => navigate('/community')}
       actions={meta.canPost ? <Button onClick={() => setCreateOpen(true)}>+ New Announcement</Button> : null}
     >
-      <StatusAlert variant="error">{error}</StatusAlert>
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       {loading ? (
         <LoadingState label="Loading announcements..." />

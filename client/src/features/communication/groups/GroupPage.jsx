@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -15,7 +16,6 @@ import Button from '../../../components/ui/Button';
 import FeaturePage from '../../../components/ui/FeaturePage';
 import { useDialog } from '../../../components/ui/GlobalDialogProvider';
 import { SkeletonBlock, SkeletonLine } from '../../../components/ui/Skeleton';
-import StatusAlert from '../../../components/ui/StatusAlert';
 import { fetchConversations, searchUsers as searchForwardUsers, sendMessage as sendDirectMessage } from '../chat/services/chatApi';
 import {
   addMemberToGroup,
@@ -863,7 +863,7 @@ export default function GroupPage() {
           <Button onClick={() => setCreateOpen(true)}>Create Group</Button>
         )}
       >
-        <StatusAlert variant="error">{error}</StatusAlert>
+        <ToastMessage variant="error">{error}</ToastMessage>
         {loadingGroups && (
           <div className="motion-card mb-4 rounded-xl bg-white p-4">
             <SkeletonLine width="lg" />

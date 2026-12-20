@@ -1,3 +1,4 @@
+import ToastMessage from '../../../components/ui/ToastMessage';
 import { useState } from 'react';
 import { overlayLayers } from '../../../components/ui/overlayLayers';
 
@@ -60,7 +61,7 @@ export default function CreateForumModal({ open, categories, onClose, onCreate }
         <h2 className="text-2xl font-bold text-gray-900">Start a Hobby Group</h2>
         <p className="mt-1 text-sm text-gray-500">Anyone can discover and join public groups like this.</p>
 
-        {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
         <input
           value={name}

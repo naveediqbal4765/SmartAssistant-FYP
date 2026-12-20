@@ -1,3 +1,4 @@
+import ToastMessage from '../../../../components/ui/ToastMessage';
 import ConversationItem from './ConversationItem';
 import { SkeletonBlock, SkeletonLine } from '../../../../components/ui/Skeleton';
 
@@ -28,7 +29,7 @@ export default function ConversationList({
   }
 
   if (error) {
-    return <div className="p-4 text-red-600">{error}</div>;
+    return <ToastMessage variant="error">{error}</ToastMessage>;
   }
 
   if (!conversations.length) {

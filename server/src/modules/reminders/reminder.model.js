@@ -14,8 +14,18 @@ const ReminderSchema = new mongoose.Schema({
   },
   targetUserName: {
     type: String,
-    required: true,
+    required() {
+      return !this.journeyId && !this.companionRequestId;
+    },
     trim: true
+  },
+  journeyId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'TravelJourney'
+  },
+  companionRequestId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Task'
   },
   title: {
     type: String,

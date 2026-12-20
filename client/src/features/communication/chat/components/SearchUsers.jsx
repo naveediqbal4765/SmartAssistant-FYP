@@ -1,3 +1,4 @@
+import ToastMessage from '../../../../components/ui/ToastMessage';
 import { useEffect, useState } from 'react';
 import { searchUsers } from '../services/chatApi';
 
@@ -63,7 +64,7 @@ export default function SearchUsers({ onSelectUser }) {
       {query.trim() && (
         <div className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border bg-white shadow-lg shadow-gray-900/10">
           {loading && <div className="p-3 text-gray-500">Searching users...</div>}
-          {error && <div className="p-3 text-red-600">{error}</div>}
+          <ToastMessage variant="error">{error}</ToastMessage>
           {!loading && !error && !results.length && (
             <div className="p-3 text-gray-500">No allowed users found.</div>
           )}

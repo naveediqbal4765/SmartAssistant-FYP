@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import ToastMessage from '../../components/ui/ToastMessage';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -21,13 +22,20 @@ import FeaturePage from '../../components/ui/FeaturePage';
 import Button from '../../components/ui/Button';
 import LoadingState from '../../components/ui/LoadingState';
 import EmptyState from '../../components/ui/EmptyState';
+import { useToast } from '../../components/ui/toastContext';
+import AddressInput from './AddressInput';
+import { makeAddressPopup } from './mapPopup';
+import { useJourneyTrackingState } from './journeyTrackingContext';
+import TravelReminderForm from './TravelReminderForm';
+import { getChatSocket } from '../communication/chat/services/socket';
+import { createTaskRequest, fetchTaskRequests, getTaskErrorMessage } from '../tasks/taskApi';
 import {
   createJourney,
+  getJourney,
   listJourneys,
   startJourney,
   completeJourney,
   cancelJourney,
-  updateJourneyLocation,
   hideJourneyFromHistory,
   clearHistory
 } from './services/travelApi';
@@ -70,25 +78,6 @@ const formatDate = (dateStr) => {
     hour: '2-digit',
     minute: '2-digit'
   });
-};
-
-// Nominatim geocoding
-const geocodeAddress = async (query) => {
-  if (!query || query.length < 3) return [];
-  try {
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`,
-      { headers: { 'Accept-Language': 'en' } }
-    );
-    const data = await response.json();
-    return data.map((item) => ({
-      label: item.display_name,
-      lat: parseFloat(item.lat),
-      lng: parseFloat(item.lon)
-    }));
-  } catch {
-    return [];
-  }
 };
 
 // Reverse geocoding via Nominatim (same pattern as TaskRequests)
@@ -138,75 +127,191 @@ const fetchRoute = async (pickup, destination) => {
 
 // ── Address Input Component ──────────────────────────────────────────────────
 
-function AddressInput({ label, value, onChange, placeholder, icon: Icon, action }) {
-  const [query, setQuery] = useState(value?.label || '');
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const debounceRef = useRef(null);
+const mobilityPreferences = [
+  'No special assistance',
+  'Walking assistance',
+  'Wheelchair assistance',
+  'Assistance with stairs',
+  'General mobility support'
+];
 
-  useEffect(() => {
-    if (value?.label && value.label !== query) {
-      setQuery(value.label);
-    }
-  }, [value]);
+const companionFieldClass = 'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20';
+const companionRequestTitle = 'Travel companion request';
 
-  const handleSearch = useCallback((searchQuery) => {
-    setQuery(searchQuery);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+function CompanionRequestForm({ plannedPickup, plannedDestination, onClose, onSubmitted }) {
+  const [pickup, setPickup] = useState(plannedPickup);
+  const [destination, setDestination] = useState(plannedDestination);
+  const [scheduledTime, setScheduledTime] = useState('');
+  const [requirements, setRequirements] = useState('');
+  const [mobilityPreference, setMobilityPreference] = useState(mobilityPreferences[0]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const submissionInProgress = useRef(false);
 
-    if (searchQuery.length < 3) {
-      setSuggestions([]);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (submissionInProgress.current) return;
+
+    const departure = new Date(scheduledTime);
+    if (!pickup?.label.trim() || !destination?.label.trim() || !(departure.getTime() > Date.now())) {
+      setError('Enter a pickup, destination, and a future date and time.');
       return;
     }
 
-    debounceRef.current = setTimeout(async () => {
-      const results = await geocodeAddress(searchQuery);
-      setSuggestions(results);
-      setShowSuggestions(true);
-    }, 400);
-  }, []);
+    submissionInProgress.current = true;
+    setIsSubmitting(true);
+    setError('');
 
-  const handleSelect = (suggestion) => {
-    onChange(suggestion);
-    setQuery(suggestion.label);
-    setShowSuggestions(false);
-    setSuggestions([]);
+    try {
+      await createTaskRequest({
+        title: companionRequestTitle,
+        description: requirements.trim() || 'A companion is requested for this journey.',
+        category: 'companionship',
+        pickupLocation: { address: pickup.label.trim(), lat: pickup.lat, lng: pickup.lng },
+        dropLocation: { address: destination.label.trim(), lat: destination.lat, lng: destination.lng },
+        scheduledTime: departure.toISOString(),
+        mobilityPreference
+      });
+      onSubmitted();
+    } catch (err) {
+      setError(getTaskErrorMessage(err, 'Could not submit your companion request.'));
+    } finally {
+      submissionInProgress.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="relative">
-      <div className="mb-1.5 flex items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-          {Icon && <Icon size={16} className="text-brand-primary" />}
-          {label}
-        </label>
-        {action}
+    <section className="motion-card rounded-2xl border border-gray-200 bg-white p-6">
+      <h2 className="mb-4 text-lg font-bold text-gray-900">Companion Request</h2>
+        <form onSubmit={handleSubmit}>
+          <fieldset disabled={isSubmitting} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AddressInput label="Pickup location" value={pickup} onChange={setPickup} icon={MapPin} allowManualAddress />
+              <AddressInput label="Destination" value={destination} onChange={setDestination} icon={MapPin} allowManualAddress />
+              <label className="block space-y-1.5 text-sm font-semibold text-gray-700">
+                <span>Date and time</span>
+                <input className={companionFieldClass} type="datetime-local" required value={scheduledTime} onChange={(event) => setScheduledTime(event.target.value)} />
+              </label>
+              <label className="block space-y-1.5 text-sm font-semibold text-gray-700">
+                <span>Mobility or assistance preference</span>
+                <select className={companionFieldClass} value={mobilityPreference} onChange={(event) => setMobilityPreference(event.target.value)}>
+                  {mobilityPreferences.map((preference) => <option key={preference}>{preference}</option>)}
+                </select>
+              </label>
+            </div>
+            <label className="block space-y-1.5 text-sm font-semibold text-gray-700">
+              <span>Additional requirements (optional)</span>
+              <textarea className={companionFieldClass} rows={3} value={requirements} onChange={(event) => setRequirements(event.target.value)} />
+            </label>
+            <ToastMessage variant="error">{error}</ToastMessage>
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit">{isSubmitting ? 'Submitting…' : 'Request a Companion'}</Button>
+              <Button variant="secondary" onClick={onClose}>Cancel</Button>
+            </div>
+          </fieldset>
+        </form>
+    </section>
+  );
+}
+
+const currentCompanionStatusLabels = {
+  pending: 'Pending',
+  accepted: 'Accepted',
+  in_progress: 'In progress'
+};
+
+function CurrentCompanionRequests({ submitted, linkedRequestId }) {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const currentRequests = requests.filter((task) => Object.hasOwn(currentCompanionStatusLabels, task.status));
+  const linkedCurrentRequestId = currentRequests.find((task) => task._id === linkedRequestId)?._id;
+  const linkedRequest = requests.find((task) => task._id === linkedRequestId);
+
+  useEffect(() => {
+    const socket = getChatSocket();
+    const refreshEvents = ['connect', 'task_created', 'task_updated', 'task_accepted', 'task_completed', 'task_verified', 'task_deleted'];
+    let latestLoad = 0;
+    const loadRequests = async () => {
+      const load = ++latestLoad;
+      try {
+        const tasks = await fetchTaskRequests();
+        if (load !== latestLoad) return;
+        setRequests(tasks.filter((task) => (
+          task.mobilityPreference || (task.category === 'companionship' && task.title === companionRequestTitle)
+        )));
+        setError('');
+      } catch (err) {
+        if (load === latestLoad) setError(err.response?.data?.msg || 'Could not load companion requests.');
+      } finally {
+        if (load === latestLoad) setLoading(false);
+      }
+    };
+
+    refreshEvents.forEach((event) => socket.on(event, loadRequests));
+    loadRequests();
+    return () => {
+      latestLoad += 1;
+      refreshEvents.forEach((event) => socket.off(event, loadRequests));
+    };
+  }, [loadAttempt, submitted]);
+
+  useEffect(() => {
+    if (linkedCurrentRequestId) {
+      document.getElementById(`companion-${linkedCurrentRequestId}`)?.scrollIntoView({ block: 'center' });
+    }
+  }, [linkedCurrentRequestId]);
+
+  const retry = () => {
+    setError('');
+    setLoading(true);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
+
+  return (
+    <section className="space-y-4" aria-label="Current companion requests">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-gray-900">Current Companion Requests</h2>
+        <Link to="/task-requests" className="font-semibold text-brand-primary underline">View Task Requests</Link>
       </div>
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => handleSearch(e.target.value)}
-        onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-        placeholder={placeholder}
-        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
-      />
-      {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute z-[1000] mt-1 max-h-48 w-full overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg">
-          {suggestions.map((suggestion, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => handleSelect(suggestion)}
-              className="flex w-full items-start gap-2 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
-            >
-              <MapPin size={14} className="mt-0.5 shrink-0 text-gray-400" />
-              <span className="line-clamp-2">{suggestion.label}</span>
-            </button>
-          ))}
+      {submitted && <ToastMessage variant="success">Your companion request was submitted.</ToastMessage>}
+      {loading && <LoadingState message="Loading companion requests..." />}
+      {error && (
+        <div className="flex flex-wrap items-center gap-3">
+          <ToastMessage variant="error">{error}</ToastMessage>
+          <Button variant="secondary" onClick={retry}>Try again</Button>
         </div>
       )}
-    </div>
+      {!loading && !error && !linkedRequestId && currentRequests.length === 0 && (
+        <p className="text-sm text-gray-600">No current companion requests.</p>
+      )}
+      {!loading && !error && linkedRequestId && !linkedCurrentRequestId && (
+        <p role="status" className="text-sm text-gray-600">
+          {linkedRequest ? 'Find the linked companion request in Task Requests.' : 'The linked companion request is unavailable.'}
+        </p>
+      )}
+      {currentRequests.map((task) => (
+        <article
+          key={task._id}
+          id={`companion-${task._id}`}
+          className={`space-y-2 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 ${task._id === linkedRequestId ? 'ring-2 ring-brand-primary' : ''}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold text-gray-900">{task.title}</h3>
+            <span className="rounded-full bg-gray-100 px-2 py-1 font-medium">
+              {currentCompanionStatusLabels[task.status]}
+            </span>
+          </div>
+          <p>Pickup: {task.pickupLocation?.address}</p>
+          <p>Destination: {task.dropLocation?.address}</p>
+          {task.scheduledTime && <p>Scheduled: {formatDate(task.scheduledTime)}</p>}
+          {task.mobilityPreference && <p>Mobility preference: {task.mobilityPreference}</p>}
+          <TravelReminderForm companionRequestId={task._id} destination={task.dropLocation?.address} />
+        </article>
+      ))}
+    </section>
   );
 }
 
@@ -258,11 +363,11 @@ function RouteMap({ pickup, destination, routeGeometry, currentLocation }) {
 
     const pickupMarker = L.marker([pickup.lat, pickup.lng])
       .addTo(map)
-      .bindPopup(`<strong>Pickup</strong><br/>${pickup.label}`);
+      .bindPopup(makeAddressPopup('Pickup', pickup.label));
 
     const destMarker = L.marker([destination.lat, destination.lng])
       .addTo(map)
-      .bindPopup(`<strong>Destination</strong><br/>${destination.label}`);
+      .bindPopup(makeAddressPopup('Destination', destination.label));
 
     layersRef.current.push(pickupMarker, destMarker);
 
@@ -356,9 +461,7 @@ function TrackingStatusIndicator({ status, error, lastUpdate }) {
           Updated {new Date(lastUpdate).toLocaleTimeString()}
         </span>
       )}
-      {error && (
-        <span className="text-xs text-red-500">{error}</span>
-      )}
+      <ToastMessage variant="error">{error}</ToastMessage>
     </div>
   );
 }
@@ -369,7 +472,7 @@ const SWIPE_THRESHOLD_PX = 48;
 
 // ── Journey Card Component ───────────────────────────────────────────────────
 
-function JourneyCard({ journey, onStart, onComplete, onCancel, onDelete, loading, isTracking, isDeleting }) {
+function JourneyCard({ journey, onStart, onComplete, onCancel, onDelete, loading, isTracking, isDeleting, canSetReminder }) {
   const statusConfig = STATUS_CONFIG[journey.status] || STATUS_CONFIG.planned;
   const StatusIcon = statusConfig.icon;
 
@@ -522,6 +625,12 @@ function JourneyCard({ journey, onStart, onComplete, onCancel, onDelete, loading
           </div>
         </div>
 
+        {canSetReminder && ['planned', 'active'].includes(journey.status) && (
+          <div className="mt-3">
+            <TravelReminderForm journeyId={journey._id} destination={journey.destination?.address} />
+          </div>
+        )}
+
         {/* Swipe hint for deletable journeys */}
         {canDelete && !isDeleting && (
           <p className="mt-2 text-[10px] text-gray-400 sm:hidden">
@@ -538,50 +647,72 @@ function JourneyCard({ journey, onStart, onComplete, onCancel, onDelete, loading
 // Helper for async delay (matches caregiver implementation)
 const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-export default function TravelAssistance() {
+export default function TravelAssistance({ canRequestCompanion }) {
   const navigate = useNavigate();
   const dialog = useDialog();
+  const notify = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get('view');
+  const activeTab = view === 'history' || (view === 'companion' && canRequestCompanion) ? view : 'plan';
+  const linkedJourneyId = activeTab === 'history' ? searchParams.get('journeyId') : null;
+  const linkedRequestId = activeTab === 'history' ? searchParams.get('companionRequestId') : null;
+  const setActiveTab = (tab) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (tab !== 'history') {
+      nextParams.delete('journeyId');
+      nextParams.delete('companionRequestId');
+    }
+    if (tab === 'plan') nextParams.delete('view');
+    else nextParams.set('view', tab);
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true });
+  };
 
   // Route planning state
   const [pickup, setPickup] = useState(null);
   const [destination, setDestination] = useState(null);
   const [routeData, setRouteData] = useState(null);
-  const [caregiverConsent, setCaregiverConsent] = useState(false);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState('');
 
   // Journey state
   const [journeys, setJourneys] = useState([]);
   const [journeysLoading, setJourneysLoading] = useState(true);
+  const [journeysError, setJourneysError] = useState('');
+  const [linkedJourneyResult, setLinkedJourneyResult] = useState(null);
   const [journeyActionLoading, setJourneyActionLoading] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('plan');
+  const [companionSubmitted, setCompanionSubmitted] = useState(false);
 
   // Pickup location (Use Current Location) state
   const [pickupLocationLoading, setPickupLocationLoading] = useState(false);
   const [pickupLocationError, setPickupLocationError] = useState('');
 
-  // GPS tracking state
-  const [activeJourneyId, setActiveJourneyId] = useState(null);
-  const [currentLocation, setCurrentLocation] = useState(null);
-  const [trackingStatus, setTrackingStatus] = useState('idle');
-  const [trackingError, setTrackingError] = useState(null);
-  const [lastLocationUpdate, setLastLocationUpdate] = useState(null);
-  const watcherIdRef = useRef(null);
-  const isUpdatingRef = useRef(false);
+  const tracking = useJourneyTrackingState();
+  const { location: currentLocation, status: trackingStatus, error: trackingError, lastUpdate: lastLocationUpdate } = tracking;
+  const activeJourneyId = tracking.activeJourney?._id;
 
   // Deletion state (matches caregiver implementation)
   const [deletingIds, setDeletingIds] = useState(new Set());
   const [clearingHistory, setClearingHistory] = useState(false);
 
+  const clearJourneyLink = useCallback((journeyId) => {
+    setSearchParams((params) => {
+      if (params.get('journeyId') !== journeyId) return params;
+      const nextParams = new URLSearchParams(params);
+      nextParams.delete('journeyId');
+      return nextParams;
+    }, { replace: true, preventScrollReset: true });
+  }, [setSearchParams]);
+
   // Load journeys on mount
   const loadJourneys = useCallback(async () => {
     try {
       setJourneysLoading(true);
+      setJourneysError('');
       const data = await listJourneys({ limit: 10 });
       setJourneys(data.journeys || []);
-    } catch {
-      setJourneys([]);
+    } catch (error) {
+      setJourneysError(error.response?.data?.msg || 'Could not load journeys.');
     } finally {
       setJourneysLoading(false);
     }
@@ -591,105 +722,33 @@ export default function TravelAssistance() {
     loadJourneys();
   }, [loadJourneys]);
 
-  // Detect active journey and manage GPS tracking
   useEffect(() => {
-    const activeJourney = journeys.find((j) => j.status === 'active');
-
-    if (!activeJourney) {
-      // No active journey - stop tracking if running
-      if (watcherIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watcherIdRef.current);
-        watcherIdRef.current = null;
-      }
-      setActiveJourneyId(null);
-      setCurrentLocation(null);
-      setTrackingStatus('idle');
-      setTrackingError(null);
-      return;
+    if (!linkedJourneyId || journeysLoading || journeys.some((journey) => journey._id === linkedJourneyId)) {
+      return undefined;
     }
 
-    // Active journey exists - start tracking if not already tracking this journey
-    if (activeJourney._id === activeJourneyId && watcherIdRef.current !== null) {
-      // Already tracking this journey
-      return;
+    let active = true;
+    getJourney(linkedJourneyId)
+      .then(({ journey }) => {
+        if (active) setLinkedJourneyResult({ id: linkedJourneyId, journey });
+      })
+      .catch(() => {
+        if (active) setLinkedJourneyResult({ id: linkedJourneyId, journey: null });
+      });
+    return () => { active = false; };
+  }, [journeys, journeysLoading, linkedJourneyId]);
+
+  const linkedJourney = journeys.find((journey) => journey._id === linkedJourneyId)
+    || (linkedJourneyResult?.id === linkedJourneyId ? linkedJourneyResult.journey : null);
+  const historyJourneys = linkedJourney && !journeys.some((journey) => journey._id === linkedJourneyId)
+    ? [linkedJourney, ...journeys]
+    : journeys;
+
+  useEffect(() => {
+    if (linkedJourney && !journeysLoading) {
+      document.getElementById(`journey-${linkedJourney._id}`)?.scrollIntoView({ block: 'center' });
     }
-
-    // Clear any existing watcher
-    if (watcherIdRef.current !== null) {
-      navigator.geolocation.clearWatch(watcherIdRef.current);
-      watcherIdRef.current = null;
-    }
-
-    setActiveJourneyId(activeJourney._id);
-    setTrackingStatus('tracking');
-    setTrackingError(null);
-
-    // Check if geolocation is available
-    if (!navigator.geolocation) {
-      setTrackingStatus('error');
-      setTrackingError('Geolocation is not supported by your browser');
-      return;
-    }
-
-    // Start watching position
-    watcherIdRef.current = navigator.geolocation.watchPosition(
-      (position) => {
-        const { latitude, longitude, accuracy } = position.coords;
-        const newLocation = { lat: latitude, lng: longitude, accuracy };
-        setCurrentLocation(newLocation);
-        setTrackingStatus('tracking');
-        setTrackingError(null);
-
-        // Send location update to backend (prevent overlapping requests)
-        if (!isUpdatingRef.current) {
-          isUpdatingRef.current = true;
-          // Backend expects [longitude, latitude] (GeoJSON format)
-          updateJourneyLocation(activeJourney._id, [longitude, latitude])
-            .then(() => {
-              setLastLocationUpdate(Date.now());
-            })
-            .catch((err) => {
-              console.error('Location update failed:', err);
-              // Don't change tracking status for transient API errors
-              // The GPS is still working, just the API call failed
-            })
-            .finally(() => {
-              isUpdatingRef.current = false;
-            });
-        }
-      },
-      (error) => {
-        console.error('Geolocation error:', error);
-        let errorMessage = 'Unknown location error';
-        switch (error.code) {
-          case error.PERMISSION_DENIED:
-            errorMessage = 'Location permission denied';
-            break;
-          case error.POSITION_UNAVAILABLE:
-            errorMessage = 'Location information unavailable';
-            break;
-          case error.TIMEOUT:
-            errorMessage = 'Location request timed out';
-            break;
-        }
-        setTrackingStatus('error');
-        setTrackingError(errorMessage);
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 5000, // Accept cached positions up to 5 seconds old
-        timeout: 15000 // Timeout after 15 seconds
-      }
-    );
-
-    // Cleanup function
-    return () => {
-      if (watcherIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watcherIdRef.current);
-        watcherIdRef.current = null;
-      }
-    };
-  }, [journeys, activeJourneyId]);
+  }, [linkedJourney, journeysLoading]);
 
   // Fetch route when both pickup and destination are set
   useEffect(() => {
@@ -720,7 +779,7 @@ export default function TravelAssistance() {
 
     try {
       setCreateLoading(true);
-      await createJourney({
+      const { journey } = await createJourney({
         pickup: {
           address: pickup.label,
           coordinates: [pickup.lng, pickup.lat]
@@ -733,17 +792,15 @@ export default function TravelAssistance() {
           geometry: routeData.geometry,
           distanceMeters: routeData.distanceMeters,
           estimatedDurationSeconds: routeData.estimatedDurationSeconds
-        },
-        caregiverLocationConsent: caregiverConsent
+        }
       });
 
-      // Reset form and reload journeys
+      if (journey) setJourneys((current) => [journey, ...current.filter((item) => item._id !== journey._id)]);
       setPickup(null);
       setDestination(null);
       setRouteData(null);
-      setCaregiverConsent(false);
       setActiveTab('history');
-      loadJourneys();
+      await loadJourneys();
     } catch (err) {
       setRouteError(err.response?.data?.msg || 'Failed to create journey');
     } finally {
@@ -773,7 +830,7 @@ export default function TravelAssistance() {
       await startJourney(journeyId, initialLocation);
       await loadJourneys();
     } catch (err) {
-      alert(err.response?.data?.msg || 'Failed to start journey');
+      notify({ variant: 'error', message: err.response?.data?.msg || 'Failed to start journey' });
     } finally {
       setJourneyActionLoading(false);
     }
@@ -785,7 +842,7 @@ export default function TravelAssistance() {
       await completeJourney(journeyId);
       await loadJourneys();
     } catch (err) {
-      alert(err.response?.data?.msg || 'Failed to complete journey');
+      notify({ variant: 'error', message: err.response?.data?.msg || 'Failed to complete journey' });
     } finally {
       setJourneyActionLoading(false);
     }
@@ -798,7 +855,7 @@ export default function TravelAssistance() {
       await cancelJourney(journeyId);
       await loadJourneys();
     } catch (err) {
-      alert(err.response?.data?.msg || 'Failed to cancel journey');
+      notify({ variant: 'error', message: err.response?.data?.msg || 'Failed to cancel journey' });
     } finally {
       setJourneyActionLoading(false);
     }
@@ -848,16 +905,17 @@ export default function TravelAssistance() {
         await hideJourneyFromHistory(journeyId);
         await wait(280);
         setJourneys((prev) => prev.filter((j) => j._id !== journeyId));
-        dialog.showAlert({
+        if (linkedJourneyId === journeyId) clearJourneyLink(journeyId);
+        notify({
           title: 'Journey removed',
           message: 'The journey has been hidden from your history.',
           variant: 'success'
         });
       } catch (err) {
-        dialog.showAlert({
+        notify({
           title: 'Could not remove journey',
           message: err?.response?.data?.msg || 'Please try again.',
-          variant: 'danger'
+          variant: 'error'
         });
       } finally {
         setDeletingIds((prev) => {
@@ -867,7 +925,7 @@ export default function TravelAssistance() {
         });
       }
     },
-    [dialog]
+    [clearJourneyLink, dialog, linkedJourneyId]
   );
 
   // Handle clear all history (matches caregiver implementation)
@@ -886,21 +944,22 @@ export default function TravelAssistance() {
       await wait(280);
       // Remove completed and cancelled journeys from local state
       setJourneys((prev) => prev.filter((j) => j.status !== 'completed' && j.status !== 'cancelled'));
-      dialog.showAlert({
+      if (['completed', 'cancelled'].includes(linkedJourney?.status)) clearJourneyLink(linkedJourney._id);
+      notify({
         title: 'History cleared',
         message: result.msg || 'All journeys have been hidden from your history.',
         variant: 'success'
       });
     } catch (err) {
-      dialog.showAlert({
+      notify({
         title: 'Could not clear history',
         message: err?.response?.data?.msg || 'Please try again.',
-        variant: 'danger'
+        variant: 'error'
       });
     } finally {
       setClearingHistory(false);
     }
-  }, [dialog]);
+  }, [clearJourneyLink, dialog, linkedJourney]);
 
   const canCreate = pickup && destination && routeData && !routeLoading && !createLoading;
 
@@ -908,10 +967,7 @@ export default function TravelAssistance() {
   const hasDeletableJourneys = journeys.some((j) => j.status === 'completed' || j.status === 'cancelled');
 
   // Find active journey for map display
-  const activeJourney = useMemo(
-    () => journeys.find((j) => j.status === 'active'),
-    [journeys]
-  );
+  const activeJourney = tracking.activeJourney || journeys.find((journey) => journey.status === 'active');
 
   // Determine map props based on active journey or planned route
   const mapPickup = activeJourney
@@ -928,6 +984,9 @@ export default function TravelAssistance() {
       description="Plan routes, get turn-by-turn guidance, and share your journey with caregivers."
       backLabel="Back to Dashboard"
       onBack={() => navigate('/dashboard')}
+      actions={canRequestCompanion && (
+        <Button onClick={() => navigate('/rides', { state: { pickup, destination } })}>Ride Options</Button>
+      )}
     >
       {/* Active Journey Tracking Banner */}
       {activeJourney && (
@@ -963,7 +1022,7 @@ export default function TravelAssistance() {
       )}
 
       {/* Tabs */}
-      <div className="mb-6 flex gap-2 rounded-xl bg-gray-100 p-1">
+      <div className="mb-6 flex flex-wrap gap-2 rounded-xl bg-gray-100 p-1">
         <button
           type="button"
           onClick={() => setActiveTab('plan')}
@@ -976,6 +1035,22 @@ export default function TravelAssistance() {
           <Navigation size={16} className="mr-2 inline" />
           Plan Route
         </button>
+        {canRequestCompanion && (
+          <button
+            type="button"
+            onClick={() => {
+              setCompanionSubmitted(false);
+              setActiveTab('companion');
+            }}
+            className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
+              activeTab === 'companion'
+                ? 'bg-white text-brand-primary shadow-sm'
+                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+            }`}
+          >
+            Companion Request
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setActiveTab('history')}
@@ -1021,9 +1096,7 @@ export default function TravelAssistance() {
                       </button>
                     }
                   />
-                  {pickupLocationError && (
-                    <p className="mt-1.5 text-sm text-red-600">{pickupLocationError}</p>
-                  )}
+                  <ToastMessage variant="error">{pickupLocationError}</ToastMessage>
                 </div>
                 <AddressInput
                   label="Destination"
@@ -1060,28 +1133,11 @@ export default function TravelAssistance() {
                   </div>
                 )}
 
-                {routeError && (
-                  <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-700">
-                    <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                    {routeError}
-                  </div>
-                )}
+                <ToastMessage variant="error">{routeError}</ToastMessage>
 
-                {/* Caregiver Consent */}
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-4">
-                  <input
-                    type="checkbox"
-                    checked={caregiverConsent}
-                    onChange={(e) => setCaregiverConsent(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-primary focus:ring-brand-primary"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">Share live location with caregiver</p>
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      Your linked caregiver will be able to track your location during this journey.
-                    </p>
-                  </div>
-                </label>
+                <p className="text-sm text-gray-600">
+                  During an active journey, your linked caregiver can see your live location and receive travel safety alerts.
+                </p>
 
                 {/* Create Button */}
                 <Button
@@ -1116,6 +1172,18 @@ export default function TravelAssistance() {
         </div>
       )}
 
+      {activeTab === 'companion' && canRequestCompanion && (
+        <CompanionRequestForm
+          plannedPickup={pickup}
+          plannedDestination={destination}
+          onClose={() => setActiveTab('plan')}
+          onSubmitted={() => {
+            setCompanionSubmitted(true);
+            setActiveTab('history');
+          }}
+        />
+      )}
+
       {/* Journey History Tab */}
       {activeTab === 'history' && (
         <section className="space-y-4">
@@ -1136,13 +1204,26 @@ export default function TravelAssistance() {
               ) : (
                 <XCircle size={14} />
               )}
-              Clear All
+              Clear Journey History
             </Button>
           </div>
 
-          {journeysLoading ? (
+          {journeysError && (
+            <div className="flex flex-wrap items-center gap-3">
+              <ToastMessage variant="error">{journeysError}</ToastMessage>
+              <Button variant="secondary" onClick={loadJourneys}>Try again</Button>
+            </div>
+          )}
+          {journeysLoading && (
             <LoadingState message="Loading journeys..." />
-          ) : journeys.length === 0 ? (
+          )}
+          {linkedJourneyId && !linkedJourney && linkedJourneyResult?.id === linkedJourneyId && (
+            <p role="status" className="text-sm text-gray-600">The linked journey is unavailable.</p>
+          )}
+          {!journeysLoading && linkedJourneyId && !linkedJourney && linkedJourneyResult?.id !== linkedJourneyId && (
+            <LoadingState message="Loading linked journey..." />
+          )}
+          {!journeysLoading && !journeysError && historyJourneys.length === 0 && !linkedJourneyId && (
             <EmptyState
               title="No journeys yet"
               description="Plan your first route to get started."
@@ -1152,26 +1233,34 @@ export default function TravelAssistance() {
                 Plan a Route
               </Button>
             </EmptyState>
-          ) : (
+          )}
+          {!journeysLoading && historyJourneys.length > 0 && (
             <div className="space-y-3">
               <p className="text-xs text-gray-500 sm:hidden">
                 Tip: Swipe left on completed/cancelled journeys to remove them
               </p>
-              {journeys.map((journey) => (
-                <JourneyCard
+              {historyJourneys.map((journey) => (
+                <div
+                  id={`journey-${journey._id}`}
                   key={journey._id}
-                  journey={journey}
-                  onStart={handleStart}
-                  onComplete={handleComplete}
-                  onCancel={handleCancel}
-                  onDelete={handleDeleteJourney}
-                  loading={journeyActionLoading}
-                  isTracking={journey._id === activeJourneyId}
-                  isDeleting={deletingIds.has(journey._id)}
-                />
+                  className={journey._id === linkedJourneyId ? 'rounded-2xl ring-2 ring-brand-primary' : undefined}
+                >
+                  <JourneyCard
+                    journey={journey}
+                    onStart={handleStart}
+                    onComplete={handleComplete}
+                    onCancel={handleCancel}
+                    onDelete={handleDeleteJourney}
+                    loading={journeyActionLoading}
+                    isTracking={journey._id === activeJourneyId}
+                    isDeleting={deletingIds.has(journey._id)}
+                    canSetReminder={canRequestCompanion}
+                  />
+                </div>
               ))}
             </div>
           )}
+          {canRequestCompanion && <CurrentCompanionRequests submitted={companionSubmitted} linkedRequestId={linkedRequestId} />}
         </section>
       )}
     </FeaturePage>

@@ -6,6 +6,7 @@ const {
   getJourney,
   startJourney,
   updateLocation,
+  acknowledgeTravelAlerts,
   completeJourney,
   cancelJourney,
   getCaregiverActiveJourney,
@@ -42,6 +43,7 @@ router.post('/:id/start', startJourney);
 
 // Senior: update current location during active journey
 router.patch('/:id/location', updateLocation);
+router.patch('/:id/safety/acknowledge', acknowledgeTravelAlerts);
 
 // Senior: complete an active journey
 router.post('/:id/complete', completeJourney);

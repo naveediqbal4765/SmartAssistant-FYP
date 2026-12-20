@@ -1,3 +1,5 @@
+import ToastMessage from '../components/ui/ToastMessage';
+import EmojiIcon from "../components/ui/EmojiIcon";
 import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 
@@ -107,7 +109,7 @@ const VerifyOtp = ({ email, onVerificationSuccess, onBackToLogin }) => {
     try {
       const response = await axios.post('http://localhost:5000/api/auth/resend-otp', { email });
       if (response.data.success) {
-        setResendMessage('✅ New verification code sent!');
+        setResendMessage('New verification code sent!');
         setOtp(['', '', '', '', '', '']);
         inputRefs.current[0]?.focus();
       } else {
@@ -148,17 +150,9 @@ const VerifyOtp = ({ email, onVerificationSuccess, onBackToLogin }) => {
           <p className="font-semibold text-blue-600 text-md mt-1 break-all">{email}</p>
         </div>
 
-        {error && (
-          <div className="bg-red-100 text-red-700 p-2 rounded-lg mb-4 text-sm text-center">
-            {error}
-          </div>
-        )}
+        <ToastMessage variant="error">{error}</ToastMessage>
 
-        {resendMessage && (
-          <div className="bg-green-100 text-green-700 p-2 rounded-lg mb-4 text-sm text-center">
-            {resendMessage}
-          </div>
-        )}
+        <ToastMessage variant="success">{resendMessage}</ToastMessage>
 
         {/* OTP Input Boxes - FIXED: Full numbers visible */}
         <div className="flex justify-center gap-3 mb-6" onPaste={handlePaste}>
@@ -215,7 +209,7 @@ const VerifyOtp = ({ email, onVerificationSuccess, onBackToLogin }) => {
         </div>
 
         <p className="text-xs text-gray-400 text-center mt-4">
-          💡 Tip: You can paste the entire 6-digit code
+          <EmojiIcon emoji="💡" size={17} /> Tip: You can paste the entire 6-digit code
         </p>
       </div>
     </div>

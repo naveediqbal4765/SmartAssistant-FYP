@@ -6,7 +6,7 @@ export const getInteractionErrorMessage = (err, fallback = 'Failed to check inte
   err?.response?.data?.msg || err?.response?.data?.message || err?.message || fallback
 );
 
-export const checkInteractions = async (medications) => {
-  const response = await axios.post(API_URL, { medications });
+export const checkInteractions = async (medications, { includeExplanation = true, signal } = {}) => {
+  const response = await axios.post(API_URL, { medications, includeExplanation }, { signal });
   return response.data;
 };

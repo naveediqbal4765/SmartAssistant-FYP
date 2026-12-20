@@ -1,6 +1,7 @@
 // Module: Wellness & Rehabilitation | Phase 3 — Wellness Summary
 // Note: Telemetry status will be added once IoT sensor module is integrated
-import { CheckCircle, Dumbbell, Flame, Timer, Trophy, Utensils } from 'lucide-react';
+import { CheckCircle, Dumbbell, Flame, Timer, Utensils } from 'lucide-react';
+import EmojiIcon from '../../../components/ui/EmojiIcon';
 import FeatureCard from '../../../components/ui/FeatureCard';
 
 export default function WellnessIntelligenceCard({
@@ -62,12 +63,11 @@ export default function WellnessIntelligenceCard({
       iconClassName: 'text-purple-400'
     },
     {
-      label: 'Day Streak 🔥',
+      label: 'Day Streak',
       value: streak || 0,
-      Icon: Trophy,
+      emoji: '🔥',
       cardClassName: streakCardClass,
-      valueClassName: streakValueClass,
-      iconClassName: streakValueClass
+      valueClassName: streakValueClass
     }
   ];
 
@@ -82,11 +82,15 @@ export default function WellnessIntelligenceCard({
             key={stat.label}
             className={`flex flex-col gap-1 rounded-2xl border p-4 transition-all duration-200 ${stat.cardClassName}`}
           >
-            <stat.Icon
-              size={20}
-              className={stat.iconClassName || stat.valueClassName || 'text-brand-primary'}
-              aria-hidden="true"
-            />
+            {stat.emoji ? (
+              <EmojiIcon emoji={stat.emoji} />
+            ) : (
+              <stat.Icon
+                size={20}
+                className={stat.iconClassName || stat.valueClassName || 'text-brand-primary'}
+                aria-hidden="true"
+              />
+            )}
             <p className={`text-3xl font-bold ${stat.valueClassName || 'text-brand-primary'}`}>
               {stat.value}
             </p>

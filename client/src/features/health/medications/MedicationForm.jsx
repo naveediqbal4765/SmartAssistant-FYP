@@ -182,16 +182,19 @@ export default function MedicationForm({
           placeholder="Dosage"
           className="rounded-xl border border-gray-300 px-4 py-3 focus:border-green-600 focus:outline-none disabled:bg-gray-100"
         />
-        <select
-          value={form.scheduleType}
-          onChange={(event) => handleChange('scheduleType', event.target.value)}
-          disabled={disabled || submitting}
-          className="rounded-xl border border-gray-300 px-4 py-3 focus:border-green-600 focus:outline-none disabled:bg-gray-100"
-        >
-          {scheduleOptions.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
+        <label className="min-w-0 text-sm font-semibold text-brand-primary">
+          Schedule
+          <select
+            value={form.scheduleType}
+            onChange={(event) => handleChange('scheduleType', event.target.value)}
+            disabled={disabled || submitting}
+            className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 font-normal text-gray-900 focus:border-green-600 focus:outline-none disabled:bg-gray-100"
+          >
+            {scheduleOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
         <label className="text-sm font-semibold text-brand-primary">
           From
           <input

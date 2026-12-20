@@ -43,6 +43,7 @@ app.use('/api/emergency', require('./modules/emergency/emergency.routes'));
 app.use('/api/community', require('./modules/community/community.routes'));
 app.use('/api/travel', require('./modules/travel/travel.routes'));
 app.use('/api/adaptive', require('./modules/adaptive-assistance/adaptive.routes'));
+app.use('/api/community-rides', require('./modules/community-rides/ride.routes'));
 
 app.get('/', (req, res) => {
   res.json({ message: 'Smart Assistant Backend is Running!' });

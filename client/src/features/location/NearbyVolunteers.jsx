@@ -1,3 +1,4 @@
+import ToastMessage from '../../components/ui/ToastMessage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import L from 'leaflet';
@@ -265,11 +266,7 @@ export default function NearbyVolunteers({ mapView = false, syncOwnLocation = fa
         </button>
       </div>
 
-      {error && (
-        <div className="mt-4 rounded-xl bg-yellow-50 p-3 text-sm text-yellow-700">
-          {error}
-        </div>
-      )}
+      <ToastMessage variant="error">{error}</ToastMessage>
 
       {syncOwnLocation && updatingLocation && (
         <div className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-700">
