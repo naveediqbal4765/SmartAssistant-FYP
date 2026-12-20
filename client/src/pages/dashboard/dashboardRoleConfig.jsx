@@ -1,4 +1,4 @@
-import { Activity, Award, Bell, Calendar, CheckCircle, Clipboard, FileText, Heart, Map, Users } from 'lucide-react';
+import { Accessibility, Activity, Award, Bell, Calendar, CheckCircle, Clipboard, FileText, Heart, Map, Users } from 'lucide-react';
 
 export const normalizeDashboardRole = (role) => {
   const normalizedRole = String(role || '').trim().toLowerCase();
@@ -23,7 +23,8 @@ export const roleConfig = {
       { title: 'Appointments', icon: Calendar, tone: 'teal', route: '/health/appointments' },
       { title: 'Drug Interaction Checker', icon: Heart, tone: 'danger', route: '/health/interactions' },
       { title: 'Wellness & Rehab', icon: Activity, tone: 'lime', route: '/wellness' },
-      { title: 'Travel Assistance', icon: Map, tone: 'info', route: '/travel' }
+      { title: 'Travel Assistance', icon: Map, tone: 'info', route: '/travel' },
+      { title: 'Adaptive Assistance', icon: Accessibility, tone: 'brand', route: '/adaptive' }
     ]
   },
   volunteer: {
@@ -41,6 +42,7 @@ export const roleConfig = {
       { title: 'My Tasks', icon: Clipboard, tone: 'info', route: '/task-requests?view=my' },
       { title: 'Completed Tasks', icon: CheckCircle, tone: 'highlight', route: '/task-requests?view=completed' },
       { title: 'My Rewards', icon: Award, tone: 'reward', route: '/task-requests?view=rewards' },
+      { title: 'Adaptive Assistance', icon: Accessibility, tone: 'brand', route: '/adaptive' },
       { title: 'Help Seniors', icon: Users, tone: 'indigo', comingSoon: 'Help Seniors - Coming Soon' },
       { title: 'Impact Stats', icon: Activity, tone: 'teal', comingSoon: 'Impact Stats - Coming Soon' }
     ]

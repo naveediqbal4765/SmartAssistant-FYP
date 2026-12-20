@@ -42,6 +42,7 @@ app.use('/api/voice-notes', require('./modules/communication/chat/voiceNoteReact
 app.use('/api/emergency', require('./modules/emergency/emergency.routes'));
 app.use('/api/community', require('./modules/community/community.routes'));
 app.use('/api/travel', require('./modules/travel/travel.routes'));
+app.use('/api/adaptive', require('./modules/adaptive-assistance/adaptive.routes'));
 
 app.get('/', (req, res) => {
   res.json({ message: 'Smart Assistant Backend is Running!' });
