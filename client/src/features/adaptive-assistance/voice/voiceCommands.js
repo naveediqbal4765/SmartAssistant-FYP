@@ -15,6 +15,7 @@ const NAVIGATION_COMMANDS = [
   nav('community', 'Community', '/community', [['community', 'forum', 'forums', 'events', 'announcements']], ['open community'], ALL),
   nav('connect', 'Care Connect', '/communication', [['care connect', 'communication', 'connect']], ['open care connect'], ALL),
   nav('reminders', 'Call reminders', '/reminders', [['reminder', 'reminders']], ['open reminders'], ALL),
+  nav('emergencyGuide', 'Emergency guide', '/emergency/guide', [['emergency guide', 'tactical checklist', 'first aid', 'incident report']], ['open emergency guide'], ALL),
   nav('adaptive', 'Adaptive assistance', '/adaptive', [['adaptive', 'assistance', 'accessibility hub', 'assistive']], ['open adaptive assistance'], ALL),
   nav('a11y', 'Accessibility settings', '/adaptive/accessibility', [['accessibility', 'display settings', 'text size settings', 'screen settings']], ['open accessibility settings'], ALL),
   nav('voicePage', 'Voice commands', '/adaptive/voice', [['voice commands', 'voice settings', 'voice control']], ['open voice commands'], ALL),
@@ -39,6 +40,8 @@ const NAVIGATION_COMMANDS = [
   nav('completed', 'Completed tasks', '/task-requests?view=completed', [['completed', 'finished', 'done tasks']], ['show completed tasks'], ['volunteer']),
   nav('rewards', 'My rewards', '/task-requests?view=rewards', [['reward', 'rewards', 'points', 'badges']], ['show my rewards'], ['volunteer']),
   nav('briefings', 'Senior assist briefings', '/adaptive/briefings', [['briefing', 'briefings', 'senior needs', 'how to help']], ['open assist briefings'], ['volunteer']),
+  nav('helpSeniors', 'Help seniors', '/volunteer/help-seniors', [['help seniors', 'seniors needing help', 'nearby seniors']], ['open help seniors'], ['volunteer']),
+  nav('impactStats', 'Impact stats', '/volunteer/impact', [['impact', 'stats', 'statistics', 'my impact']], ['show my impact stats'], ['volunteer']),
 
   // Caregiver
   nav('journey', 'Journey tracker', '/caregiver/journey', [['journey', 'travel', 'tracker', 'where is']], ['track the journey'], ['caregiver']),

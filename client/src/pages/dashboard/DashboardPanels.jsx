@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
-import { Accessibility, Activity, Calendar, ChevronRight, Clipboard, FileText, Map, Pill } from 'lucide-react';
+import { Accessibility, Activity, Calendar, ChevronRight, Clipboard, FileText, Map, Pill, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CallReminderPanel from '../../components/CallReminderPanel';
 import EmojiIcon from '../../components/ui/EmojiIcon';
@@ -916,6 +916,32 @@ function CaregiverAdaptiveAssistanceCard({ linkedSenior }) {
   );
 }
 
+function CaregiverEmergencyGuideCard() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/emergency/guide')}
+      className="group motion-card motion-interactive flex flex-col rounded-2xl border border-gray-200 bg-white/90 p-5 text-left transition hover:border-red-200 hover:bg-red-50/40 focus:outline-none focus:ring-2 focus:ring-red-400 lg:col-span-2"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-700">
+            <ShieldAlert size={22} />
+          </span>
+          <div>
+            <h3 className="text-lg font-semibold text-brand-primary">Emergency Guide &amp; Incident Reports</h3>
+            <p className="mt-1 text-sm text-gray-700">
+              Tactical checklists, audio guidance, proximity-gated responder alerts, and post-incident feedback.
+            </p>
+          </div>
+        </div>
+        <ChevronRight size={22} className="shrink-0 text-red-700 transition group-hover:translate-x-1" />
+      </div>
+    </button>
+  );
+}
+
 function CaregiverAlertCenter({ linkedSenior }) {
   return (
     <RoleStabilityPanel
@@ -943,6 +969,7 @@ function CaregiverAlertCenter({ linkedSenior }) {
           <CaregiverHealthVaultCard linkedSenior={linkedSenior} />
           <CaregiverTravelAssistanceCard />
           <CaregiverAdaptiveAssistanceCard linkedSenior={linkedSenior} />
+          <CaregiverEmergencyGuideCard />
         </div>
       ) : (
         <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-5 text-yellow-800">

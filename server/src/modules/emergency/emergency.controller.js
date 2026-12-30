@@ -37,7 +37,14 @@ const resolveSeniorId = (user, requestedSeniorId) => {
 
 const triggerEmergency = async (req, res) => {
   try {
-    const { source = 'manual', location, message, seniorId: requestedSeniorId, metadata } = req.body || {};
+    const {
+  source = 'manual',
+  category,
+  location,
+  message,
+  seniorId: requestedSeniorId,
+  metadata
+} = req.body || {};
     const seniorId = resolveSeniorId(req.user, requestedSeniorId);
     if (!seniorId) {
       return res.status(403).json({
@@ -54,6 +61,7 @@ const triggerEmergency = async (req, res) => {
       type: 'EMERGENCY',
       seniorId,
       source,
+      category,
       location: location || getUserLocation(req.user),
       message: message || 'Emergency assistance needed',
       metadata: metadata || {}

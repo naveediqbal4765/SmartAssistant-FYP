@@ -46,6 +46,9 @@ import GestureControlPage from './features/adaptive-assistance/pages/GestureCont
 import ObjectIdentifierPage from './features/adaptive-assistance/pages/ObjectIdentifierPage';
 import CaregiverAdaptivePage from './features/adaptive-assistance/pages/CaregiverAdaptivePage';
 import VolunteerBriefingsPage from './features/adaptive-assistance/pages/VolunteerBriefingsPage';
+import EmergencyGuidePage from './features/emergency/EmergencyGuidePage';
+import HelpSeniorsPage from './features/volunteer/HelpSeniorsPage';
+import ImpactStatsPage from './features/volunteer/ImpactStatsPage';
 import { disconnectChatSocket, getChatSocket } from './features/communication/chat/services/socket';
 import { CallStateProvider } from './features/communication/calls/CallStateContext';
 import GlobalCallHandler from './features/communication/calls/GlobalCallHandler';
@@ -606,6 +609,30 @@ function App() {
             element={
               <PrivateRoute>
                 <VolunteerBriefingsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/emergency/guide"
+            element={
+              <PrivateRoute>
+                <EmergencyGuidePage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/volunteer/help-seniors"
+            element={
+              <PrivateRoute>
+                <HelpSeniorsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/volunteer/impact"
+            element={
+              <PrivateRoute>
+                <ImpactStatsPage />
               </PrivateRoute>
             }
           />

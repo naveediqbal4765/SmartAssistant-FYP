@@ -2,6 +2,11 @@ const User = require('../../shared/models/User');
 const EmergencyIncident = require('../emergency/emergencyIncident.model');
 const locationService = require('../location/location.service');
 const { dispatchNotificationSafely } = require('./notification.dispatcher');
+const {
+  PROXIMITY_GATE_METERS,
+  calculateDistanceMeters,
+  resolveIncidentContext
+} = require('../emergency/emergencyGuide.service');
 
 const VALID_ALERT_TYPES = ['EMERGENCY', 'TASK'];
 
@@ -111,7 +116,19 @@ const buildNotificationMessage = ({ type, message, location, metadata, timestamp
   return details.join('\n');
 };
 
-const createIncidentIfNeeded = async ({ type, senior, seniorId, source, message, location, recipients }) => {
+const createIncidentIfNeeded = async ({
+  type,
+  senior,
+  seniorId,
+  source,
+  category,
+  severity,
+  contextSummary,
+  message,
+  location,
+  recipients,
+  proximityGate
+}) => {
   if (type !== 'EMERGENCY') {
     return null;
   }
@@ -120,17 +137,31 @@ const createIncidentIfNeeded = async ({ type, senior, seniorId, source, message,
     seniorId,
     seniorName: senior.name,
     source,
+    category,
+    severity,
+    contextSummary,
     message,
     location: location || undefined,
-    recipients: recipients.map((recipient) => ({
-      userId: recipient._id,
-      role: recipient.role
-    }))
+    proximityGate,
+    recipients: recipients.map((recipient) => {
+      const [lng, lat] = recipient.location?.coordinates || [];
+      const recLoc = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) && !(Number(lat) === 0 && Number(lng) === 0)
+        ? { lat: Number(lat), lng: Number(lng) }
+        : null;
+      const distanceMeters = calculateDistanceMeters(location, recLoc);
+      const gateRadius = proximityGate?.radiusMeters || PROXIMITY_GATE_METERS;
+      return {
+        userId: recipient._id,
+        role: recipient.role,
+        distanceMeters,
+        withinProximityGate: distanceMeters !== null ? distanceMeters <= gateRadius : false
+      };
+    })
   });
 };
 
 const createEmergencyNotification = async (payload = {}) => {
-  const { type, seniorId, source = 'manual', message, metadata = {} } = payload;
+  const { type, seniorId, source = 'manual', category, message, metadata = {} } = payload;
 
   if (!VALID_ALERT_TYPES.includes(type)) {
     return { ok: false, msg: 'Alert type must be EMERGENCY or TASK' };
@@ -160,18 +191,39 @@ const createEmergencyNotification = async (payload = {}) => {
   const notificationType = type === 'TASK' ? 'task' : 'system';
   const title = type === 'TASK' ? `${senior.name} requested a task` : 'Emergency alert';
   const recipients = Array.from(recipientMap.values());
+  const context = type === 'EMERGENCY'
+    ? resolveIncidentContext({ source, category, message, metadata })
+    : { category: 'general', severity: 'high', contextSummary: '' };
+  const gateRadius = nearbyResult.radiusMeters || PROXIMITY_GATE_METERS;
+  const nearbyVolunteerCount = nearbyResult.volunteers.filter((vol) => {
+    const [lng, lat] = vol.location?.coordinates || [];
+    const dist = calculateDistanceMeters(location, { lat: Number(lat), lng: Number(lng) });
+    return dist !== null && dist <= gateRadius;
+  }).length;
+  const proximityGate = {
+    gated: Boolean(withinFiveKmOnly || nearbyResult.radiusMeters),
+    radiusMeters: gateRadius,
+    nearbyVolunteerCount,
+    fallbackUsed: Boolean(!withinFiveKmOnly && !nearbyResult.radiusMeters && nearbyResult.volunteers.length > 0)
+  };
   const incident = await createIncidentIfNeeded({
     type,
     senior,
     seniorId,
     source,
+    category: context.category,
+    severity: context.severity,
+    contextSummary: context.contextSummary,
     message,
     location,
-    recipients
+    recipients,
+    proximityGate
   });
   const fullMetadata = {
     ...metadata,
     senior,
+    category: context.category,
+    severity: context.severity,
     emergencyId: incident?._id || metadata.emergencyId || null,
     incidentStatus: incident?.status || undefined
   };
