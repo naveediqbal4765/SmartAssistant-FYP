@@ -1,0 +1,117 @@
+/* Module: Adaptive Assistance | Global accessibility adaptations.
+   Classes are toggled on <html> by AdaptiveAssistanceProvider. Colors come from the Tailwind theme only. */
+
+:root {
+  --aa-accent: theme('colors.brand.card');
+  --aa-primary: theme('colors.brand.primary');
+  --aa-danger: theme('colors.red.500');
+  --aa-warning: theme('colors.amber.400');
+  --aa-ink: theme('colors.white');
+}
+
+/* ---------- High contrast ----------
+   Filters live on <html>: on any other element a filter becomes the containing
+   block for position:fixed children and would break floating overlays. */
+html.aa-high-contrast {
+  filter: contrast(1.25) saturate(1.1);
+}
+
+html.aa-high-contrast .text-gray-500,
+html.aa-high-contrast .text-gray-600,
+html.aa-high-contrast .text-gray-700 {
+  color: theme('colors.gray.900') !important;
+}
+
+html.aa-high-contrast .border-gray-100,
+html.aa-high-contrast .border-gray-200 {
+  border-color: theme('colors.gray.500') !important;
+}
+
+/* ---------- Grayscale (colour-sensitivity) ---------- */
+html.aa-grayscale {
+  filter: grayscale(1);
+}
+
+html.aa-high-contrast.aa-grayscale {
+  filter: grayscale(1) contrast(1.3);
+}
+
+/* ---------- Reduce motion ---------- */
+html.aa-reduce-motion *,
+html.aa-reduce-motion *::before,
+html.aa-reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------- Large touch targets ---------- */
+html.aa-large-targets button,
+html.aa-large-targets [role='button'],
+html.aa-large-targets a[href],
+html.aa-large-targets select {
+  min-height: 3.25rem;
+  min-width: 3.25rem;
+}
+
+html.aa-large-targets button,
+html.aa-large-targets [role='button'] {
+  padding-left: max(0.9rem, 1em);
+  padding-right: max(0.9rem, 1em);
+}
+
+/* ---------- Readable spacing ---------- */
+html.aa-readable-spacing body {
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+  line-height: 1.9;
+}
+
+html.aa-readable-spacing p,
+html.aa-readable-spacing li {
+  max-width: 72ch;
+}
+
+/* ---------- Strong focus indicator ---------- */
+html.aa-strong-focus *:focus-visible {
+  outline: 4px solid var(--aa-warning) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 7px var(--aa-primary) !important;
+}
+
+/* ---------- Screen reader highlight ---------- */
+.aa-reading-highlight {
+  outline: 4px solid var(--aa-warning) !important;
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+  background-color: theme('colors.amber.100 / 70%') !important;
+  scroll-margin: 140px;
+}
+
+/* ---------- Voice "click" target flash ---------- */
+.aa-voice-target {
+  outline: 4px solid var(--aa-primary) !important;
+  outline-offset: 4px;
+}
+
+/* ---------- Range input reset (index.css styles all inputs as text boxes) ---------- */
+input[type='range'].aa-range {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  height: 2.25rem;
+  background: transparent;
+  accent-color: var(--aa-primary);
+  cursor: pointer;
+}
+
+@keyframes aa-pulse-ring {
+  0% { box-shadow: 0 0 0 0 theme('colors.red.500 / 55%'); }
+  100% { box-shadow: 0 0 0 18px theme('colors.red.500 / 0%'); }
+}
+
+.aa-listening {
+  animation: aa-pulse-ring 1.2s ease-out infinite;
+}

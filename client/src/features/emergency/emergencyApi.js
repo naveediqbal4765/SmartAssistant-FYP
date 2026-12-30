@@ -40,11 +40,12 @@ export const respondToWristbandCheckIn = async (id, action) => {
  * `location` is optional: when omitted, the server falls back to the
  * location last saved on the senior's profile.
  */
-export const triggerEmergency = async ({ location, message } = {}) => {
+export const triggerEmergency = async ({ location, message, category } = {}) => {
   const payload = {};
 
   if (location) payload.location = location;
   if (message) payload.message = message;
+  if (category) payload.category = category;
 
   const response = await axios.post(`${API_BASE_URL}/trigger`, payload, { headers: authHeaders() });
   return response.data;
@@ -65,4 +66,49 @@ export const fetchCaregiverEmergencies = async () => {
 export const acceptEmergency = async (emergencyId) => {
   const response = await axios.post(`${API_BASE_URL}/accept`, { emergencyId }, { headers: authHeaders() });
   return response.data;
+};
+
+export const fetchGuideProtocols = async () => {
+  const response = await axios.get(`${API_BASE_URL}/guide/protocols`, { headers: authHeaders() });
+  return response.data.protocols || [];
+};
+
+export const fetchGuideIncidents = async () => {
+  const response = await axios.get(`${API_BASE_URL}/guide/incidents`, { headers: authHeaders() });
+  return response.data.incidents || [];
+};
+
+export const fetchGuideProximity = async (radiusMeters = 5000) => {
+  const response = await axios.get(`${API_BASE_URL}/guide/proximity`, {
+    headers: authHeaders(),
+    params: { radiusMeters }
+  });
+  return response.data.proximity || null;
+};
+
+export const toggleGuideChecklistStep = async (emergencyId, stepId, completed) => {
+  const response = await axios.patch(
+    `${API_BASE_URL}/guide/incidents/${emergencyId}/checklist`,
+    { stepId, completed },
+    { headers: authHeaders() }
+  );
+  return response.data.incident;
+};
+
+export const resolveGuideIncident = async (emergencyId, payload) => {
+  const response = await axios.post(
+    `${API_BASE_URL}/guide/incidents/${emergencyId}/resolve`,
+    payload,
+    { headers: authHeaders() }
+  );
+  return response.data.incident;
+};
+
+export const submitGuideFeedback = async (emergencyId, payload) => {
+  const response = await axios.post(
+    `${API_BASE_URL}/guide/incidents/${emergencyId}/feedback`,
+    payload,
+    { headers: authHeaders() }
+  );
+  return response.data.incident;
 };

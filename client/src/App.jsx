@@ -36,6 +36,19 @@ import EventsPage from './features/community/events/EventsPage';
 import ActivitiesPage from './features/community/activities/ActivitiesPage';
 import AnnouncementsPage from './features/community/announcements/AnnouncementsPage';
 import AutoReplySettingsPage from './features/community/autoreply/AutoReplySettingsPage';
+import AdaptiveAssistanceProvider from './features/adaptive-assistance/core/AdaptiveAssistanceProvider';
+import AdaptiveGlobalDock from './features/adaptive-assistance/components/AdaptiveGlobalDock';
+import AdaptiveAssistanceHub from './features/adaptive-assistance/pages/AdaptiveAssistanceHub';
+import AccessibilitySettingsPage from './features/adaptive-assistance/pages/AccessibilitySettingsPage';
+import VoiceCommandsPage from './features/adaptive-assistance/pages/VoiceCommandsPage';
+import ScreenReaderPage from './features/adaptive-assistance/pages/ScreenReaderPage';
+import GestureControlPage from './features/adaptive-assistance/pages/GestureControlPage';
+import ObjectIdentifierPage from './features/adaptive-assistance/pages/ObjectIdentifierPage';
+import CaregiverAdaptivePage from './features/adaptive-assistance/pages/CaregiverAdaptivePage';
+import VolunteerBriefingsPage from './features/adaptive-assistance/pages/VolunteerBriefingsPage';
+import EmergencyGuidePage from './features/emergency/EmergencyGuidePage';
+import HelpSeniorsPage from './features/volunteer/HelpSeniorsPage';
+import ImpactStatsPage from './features/volunteer/ImpactStatsPage';
 import { disconnectChatSocket, getChatSocket } from './features/communication/chat/services/socket';
 import { CallStateProvider } from './features/communication/calls/CallStateContext';
 import GlobalCallHandler from './features/communication/calls/GlobalCallHandler';
@@ -102,6 +115,7 @@ function AuthenticatedGlobalOverlays({ userRole }) {
         notificationState={notificationState}
         enabled={userRole === 'caregiver'}
       />
+      <AdaptiveGlobalDock />
     </>
   );
 }
@@ -533,6 +547,95 @@ function App() {
               </PrivateRoute>
             }
           />
+
+          <Route
+            path="/adaptive"
+            element={
+              <PrivateRoute>
+                <AdaptiveAssistanceHub />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adaptive/accessibility"
+            element={
+              <PrivateRoute>
+                <AccessibilitySettingsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adaptive/voice"
+            element={
+              <PrivateRoute>
+                <VoiceCommandsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adaptive/reader"
+            element={
+              <PrivateRoute>
+                <ScreenReaderPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adaptive/gestures"
+            element={
+              <PrivateRoute>
+                <GestureControlPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adaptive/vision"
+            element={
+              <PrivateRoute>
+                <ObjectIdentifierPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adaptive/caregiver"
+            element={
+              <PrivateRoute>
+                <CaregiverAdaptivePage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adaptive/briefings"
+            element={
+              <PrivateRoute>
+                <VolunteerBriefingsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/emergency/guide"
+            element={
+              <PrivateRoute>
+                <EmergencyGuidePage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/volunteer/help-seniors"
+            element={
+              <PrivateRoute>
+                <HelpSeniorsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/volunteer/impact"
+            element={
+              <PrivateRoute>
+                <ImpactStatsPage />
+              </PrivateRoute>
+            }
+          />
           
           <Route path="/social-login" element={<SocialLoginHandler onLogin={handleLogin} />} />
           
@@ -550,10 +653,12 @@ function App() {
           <div className={`min-h-screen bg-slate-50 ${isAuthenticated && ['elder', 'senior'].includes(userRole) ? 'senior-sos-layout' : ''}`}>
             {shouldUseAuthenticatedProviders ? (
               <NotificationProvider>
-                <JourneyTrackingProvider enabled={isAuthenticated && userRole === 'elder'}>
-                  {appRoutes}
-                  {isAuthenticated && <AuthenticatedGlobalOverlays userRole={userRole} />}
-                </JourneyTrackingProvider>
+                <AdaptiveAssistanceProvider enabled={isAuthenticated} role={userRole}>
+                  <JourneyTrackingProvider enabled={isAuthenticated && userRole === 'elder'}>
+                    {appRoutes}
+                    {isAuthenticated && <AuthenticatedGlobalOverlays userRole={userRole} />}
+                  </JourneyTrackingProvider>
+                </AdaptiveAssistanceProvider>
               </NotificationProvider>
             ) : (
               appRoutes

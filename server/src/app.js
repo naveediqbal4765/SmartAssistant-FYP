@@ -42,6 +42,8 @@ app.use('/api/voice-notes', require('./modules/communication/chat/voiceNoteReact
 app.use('/api/emergency', require('./modules/emergency/emergency.routes'));
 app.use('/api/community', require('./modules/community/community.routes'));
 app.use('/api/travel', require('./modules/travel/travel.routes'));
+app.use('/api/adaptive', require('./modules/adaptive-assistance/adaptive.routes'));
+app.use('/api/volunteer', require('./modules/volunteer/volunteer.routes'));
 app.use('/api/community-rides', require('./modules/community-rides/ride.routes'));
 
 app.get('/', (req, res) => {

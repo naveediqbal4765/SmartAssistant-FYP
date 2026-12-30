@@ -87,13 +87,21 @@ export default function SosButton({ enabled = false }) {
 
   const startCountdown = useCallback(() => {
     if (phaseRef.current !== 'idle') return;
-
     deadlineRef.current = Date.now() + COUNTDOWN_SECONDS * 1000;
     setSecondsLeft(COUNTDOWN_SECONDS);
     setRouting(null);
     setErrorMessage('');
     updatePhase('countdown');
   }, [updatePhase]);
+  // Allow voice commands or IMU shake gestures to start the same cancellable SOS countdown.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const handleAdaptiveSos = () => {
+      if (phaseRef.current === 'idle') startCountdown();
+    };
+    window.addEventListener('adaptive:sos-request', handleAdaptiveSos);
+    return () => window.removeEventListener('adaptive:sos-request', handleAdaptiveSos);
+  }, [enabled, startCountdown]);
 
   const close = useCallback(() => {
     updatePhase('idle');

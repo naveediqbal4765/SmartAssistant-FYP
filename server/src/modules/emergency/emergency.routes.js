@@ -10,6 +10,7 @@ const {
   getActiveEmergencies,
   getCaregiverEmergencies
 } = require('./emergency.controller');
+const guideController = require('./emergencyGuide.controller');
 
 const router = express.Router();
 
@@ -22,5 +23,13 @@ router.get('/wristband', auth, getWristbandStatus);
 router.post('/wristband/cancel', auth, cancelWristbandTest);
 router.post('/wristband/check-in', auth, respondToWristbandCheckIn);
 router.post('/wristband/motion', ingestWristbandMotion);
+
+// Emergency Guide (tactical checklist, context-aware protocols, proximity gating, post-incident report & feedback)
+router.get('/guide/protocols', auth, guideController.getProtocols);
+router.get('/guide/incidents', auth, guideController.getIncidents);
+router.get('/guide/proximity', auth, guideController.getProximity);
+router.patch('/guide/incidents/:id/checklist', auth, guideController.toggleChecklistStep);
+router.post('/guide/incidents/:id/resolve', auth, guideController.resolveIncident);
+router.post('/guide/incidents/:id/feedback', auth, guideController.submitFeedback);
 
 module.exports = router;

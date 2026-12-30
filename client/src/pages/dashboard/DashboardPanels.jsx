@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
-import { Activity, Calendar, ChevronRight, Clipboard, FileText, Map, Pill } from 'lucide-react';
+import { Accessibility, Activity, Calendar, ChevronRight, Clipboard, FileText, Map, Pill, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CallReminderPanel from '../../components/CallReminderPanel';
 import EmojiIcon from '../../components/ui/EmojiIcon';
@@ -14,6 +14,7 @@ import LocationStatusCard from '../../features/location/LocationStatusCard';
 import NearbyVolunteers from '../../features/location/NearbyVolunteers';
 import { fetchTaskRequests } from '../../features/tasks/taskApi';
 import { getCaregiverActiveJourney, getCaregiverJourneys } from '../../features/travel/services/travelApi';
+import { fetchSeniorAdaptiveProfile } from '../../features/adaptive-assistance/services/adaptiveApi';
 import WellnessIntelligenceCard from '../../features/wellness-rehab/components/WellnessIntelligenceCard';
 import RoleStabilityPanel from './RoleStabilityPanel';
 
@@ -854,6 +855,93 @@ function CaregiverTravelAssistanceCard() {
   );
 }
 
+function CaregiverAdaptiveAssistanceCard({ linkedSenior }) {
+  const navigate = useNavigate();
+  const seniorId = linkedSenior?._id || linkedSenior?.id;
+  const seniorName = linkedSenior?.name?.trim() || 'Senior';
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(Boolean(seniorId));
+
+  useEffect(() => {
+    if (!seniorId) return undefined;
+    let cancelled = false;
+    fetchSeniorAdaptiveProfile(seniorId)
+      .then((res) => {
+        if (!cancelled) setSummary(res?.profile || null);
+      })
+      .catch(() => {
+        if (!cancelled) setSummary(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [seniorId]);
+
+  const textScale = Math.round(((summary?.display?.textScale) || 1) * 100);
+  const activeCount = summary?.needs?.length || 0;
+
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/adaptive/caregiver')}
+      className="group motion-card motion-interactive flex flex-col rounded-2xl border border-gray-200 bg-white/90 p-5 text-left transition hover:border-brand-primary/40 hover:bg-brand-card/20 focus:outline-none focus:ring-2 focus:ring-brand-primary lg:col-span-2"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-card text-brand-primary">
+            <Accessibility size={22} />
+          </span>
+          <div>
+            <h3 className="text-lg font-semibold text-brand-primary">{seniorName}&apos;s Adaptive Assistance</h3>
+            <p className="mt-1 text-sm text-gray-700">
+              Remotely adjust accessibility UI, voice, gestures, screen reader, volunteer notes, and view usage insights.
+            </p>
+          </div>
+        </div>
+        <ChevronRight size={22} className="shrink-0 text-brand-primary transition group-hover:translate-x-1" />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-card/40 p-4">
+        <p className="text-sm font-medium text-brand-primary">
+          {loading
+            ? 'Loading accessibility profile...'
+            : `Text scale ${textScale}% · ${activeCount} active accessibility adaptation${activeCount === 1 ? '' : 's'}`}
+        </p>
+        <span className="shrink-0 rounded-full bg-brand-primary px-3 py-1 text-xs font-bold text-white">
+          Configure Remotely
+        </span>
+      </div>
+    </button>
+  );
+}
+
+function CaregiverEmergencyGuideCard() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/emergency/guide')}
+      className="group motion-card motion-interactive flex flex-col rounded-2xl border border-gray-200 bg-white/90 p-5 text-left transition hover:border-red-200 hover:bg-red-50/40 focus:outline-none focus:ring-2 focus:ring-red-400 lg:col-span-2"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-700">
+            <ShieldAlert size={22} />
+          </span>
+          <div>
+            <h3 className="text-lg font-semibold text-brand-primary">Emergency Guide &amp; Incident Reports</h3>
+            <p className="mt-1 text-sm text-gray-700">
+              Tactical checklists, audio guidance, proximity-gated responder alerts, and post-incident feedback.
+            </p>
+          </div>
+        </div>
+        <ChevronRight size={22} className="shrink-0 text-red-700 transition group-hover:translate-x-1" />
+      </div>
+    </button>
+  );
+}
+
 function CaregiverAlertCenter({ linkedSenior }) {
   return (
     <RoleStabilityPanel
@@ -880,6 +968,8 @@ function CaregiverAlertCenter({ linkedSenior }) {
           <CaregiverWellnessCard linkedSenior={linkedSenior} />
           <CaregiverHealthVaultCard linkedSenior={linkedSenior} />
           <CaregiverTravelAssistanceCard />
+          <CaregiverAdaptiveAssistanceCard linkedSenior={linkedSenior} />
+          <CaregiverEmergencyGuideCard />
         </div>
       ) : (
         <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-5 text-yellow-800">
